@@ -15,3 +15,44 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# FITSOL Web Lab: agent instructions
+
+Shared by Claude Code (via CLAUDE.md) and Codex. Change rules here only.
+
+## Scope
+Training lab for the FITSOL Engineering Academy (week 1, 7–11 Dec 2026): a responsive booking
+prototype that grows into Project 1, FITSOL Service Booking. Specs live in `docs/`.
+
+## Stack
+TypeScript, Next.js (App Router, `src/` dir), React, Tailwind CSS. Planned: shadcn/ui, PostgreSQL,
+Prisma, Zod, Vitest, React Testing Library, Playwright.
+
+## Commands
+- `npm run dev`: dev server on http://localhost:3000
+- `npm run lint`: ESLint
+- `npm run typecheck`: `tsc --noEmit`
+- `npm run build`: production build
+- Tests: not configured yet (Vitest/Playwright to be added)
+
+Run lint, typecheck and build before saying a change is done, and report their real output.
+
+## Coding style
+- Strict TypeScript; no `any` without a comment explaining why.
+- Small components in `src/components`, routes in `src/app`.
+- Every screen handles loading, empty, error and success states.
+- Accessible markup: labels on inputs, visible focus, semantic elements. Target WCAG 2.2 AA.
+
+## Security boundaries
+- Synthetic data only. No real customer data, credentials or contracts in code, prompts or commits.
+- Secrets go in `.env.local` (git-ignored); document variable names in `.env.example`.
+- Validate input on the server; enforce permissions on the server, never only in the UI.
+- Never disable safeguards, bypass permissions or run destructive commands to fix a dev problem.
+
+## Workflow and approvals
+- One issue per feature branch; small diffs; one writing agent per branch at a time.
+- The other agent reviews the diff without editing it.
+- Manager approval needed for: new paid services or accounts, new dependencies with licences or
+  costs, deployment beyond approved staging, any use of real data.
+- Handover notes: issue ID, branch, changed files, commands run and results, known failures,
+  security risks, next step.
