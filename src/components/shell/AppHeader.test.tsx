@@ -40,4 +40,18 @@ describe("AppHeader", () => {
     rerender(<AppHeader />);
     expect(document.getElementById("mobile-nav")?.hidden).toBe(true);
   });
+
+  // Codex review (8 Dec) #5: choosing the page you're already on must still close the menu.
+  it("closes the mobile menu when the current page's link is chosen", async () => {
+    pathname = "/services";
+    const user = userEvent.setup();
+    render(<AppHeader />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const nav = document.getElementById("mobile-nav")!;
+    const link = [...nav.querySelectorAll("a")].find((a) => a.textContent === "Services")!;
+    link.addEventListener("click", (e) => e.preventDefault()); // no router in tests
+    await user.click(link);
+    expect(nav.hidden).toBe(true);
+    expect(screen.getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded")).toBe("false");
+  });
 });

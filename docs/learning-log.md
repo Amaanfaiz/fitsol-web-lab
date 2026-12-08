@@ -22,7 +22,7 @@
   Next.js, so it existed locally but not on a clean CI checkout. Fix: `next typegen && tsc --noEmit`
   (from the Next.js CLI docs). Lesson: reproduce CI on a clean clone, not in a working folder.
 
-## Wed 9 Dec 2026
+## Tue 8 Dec 2026 (continued): booking dashboard, Wednesday's task
 - Built the booking dashboard: dashboard, services, bookings and new-booking pages, three API
   routes, an in-memory store with synthetic data (to be replaced by Prisma on Thursday).
 - Concepts learned: Cache Components (`cacheComponents: true`) means request-time data must sit
@@ -34,3 +34,8 @@
   Fix: store the key of the last loaded request and compare it with the current key.
 - Problem hit: a date test expected "Wed 9 Dec 2026" but `Intl` gives "Wed, 9 Dec 2026". Lesson:
   check real formatter output before writing the expectation.
+- Codex review found 5 issues (0 critical, 4 medium, 1 low). Key lesson: the slots endpoint and
+  the create endpoint must share one rule for "bookable" (date window and time already passed),
+  otherwise the UI offers slots the server then rejects. Fixed all 5 with tests that fail on the
+  old code. Also new: reading a request body with a byte limit (413), and moving focus only once
+  a control is enabled again.

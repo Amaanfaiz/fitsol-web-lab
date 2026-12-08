@@ -75,18 +75,44 @@ export function todayInBusinessZone(now: Date): string {
   }).format(now);
 }
 
+/** Current date and time ("HH:MM", 24-hour) in the business time zone. */
+export function businessNow(now: Date): { date: string; time: string } {
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: BUSINESS_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  return { date: todayInBusinessZone(now), time };
+}
+
+/** Open, not in the past, and inside the booking window. */
+export function isBookableDate(date: string, today: string): boolean {
+  return isOpenDay(date) && date >= today && date <= addDays(today, MAX_DAYS_AHEAD);
+}
+
+/** A slot can be booked only if it starts after `nowTime` when it is today. */
+export function isFutureSlot(date: string, time: string, now: { date: string; time: string }): boolean {
+  return date !== now.date || time > now.time;
+}
+
 /**
- * Form input for a new booking. `today` is passed in so validation is the same
- * in the browser and on the server, and testable.
+ * Form input for a new booking. `today` (and on the server `nowTime`) are passed in so validation
+ * is the same in the browser and on the server, and testable.
  */
-export function bookingInputSchema(today: string) {
+export function bookingInputSchema(today: string, nowTime?: string) {
   return z.object({
     customerName: z
       .string()
       .trim()
       .min(2, "Enter the customer’s full name.")
       .max(80, "Keep the name under 80 characters."),
-    customerEmail: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address, like name@example.com.")),
+    customerEmail: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(254, "Keep the email under 254 characters.")
+      .pipe(z.email("Enter a valid email address, like name@example.com.")),
     serviceId: z.string().min(1, "Choose a service."),
     date: z
       .string()
@@ -96,7 +122,10 @@ export function bookingInputSchema(today: string) {
       .refine((d) => !isValidDate(d) || weekday(d) !== 0, "We’re closed on Sundays. Choose another day."),
     time: z.enum(SLOT_TIMES, "Choose a time."),
     notes: z.string().trim().max(500, "Keep notes under 500 characters.").default(""),
-  });
+  }).refine(
+    (v) => nowTime === undefined || isFutureSlot(v.date, v.time, { date: today, time: nowTime }),
+    { path: ["time"], message: "That time has already passed. Choose a later time." },
+  );
 }
 export type BookingInput = z.infer<ReturnType<typeof bookingInputSchema>>;
 export type BookingField = keyof BookingInput;
