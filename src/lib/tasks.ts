@@ -63,8 +63,13 @@ export function removeTask(tasks: Task[], id: string): Task[] {
   return tasks.filter((t) => t.id !== id);
 }
 
-export function clearCompleted(tasks: Task[]): Task[] {
-  return tasks.filter((t) => !t.done);
+/**
+ * Remove completed tasks. Pass `onlyIds` to limit removal to the tasks the user saw as completed,
+ * so a task completed meanwhile in another tab is not deleted without warning.
+ */
+export function clearCompleted(tasks: Task[], onlyIds?: readonly string[]): Task[] {
+  const allowed = onlyIds ? new Set(onlyIds) : null;
+  return tasks.filter((t) => !t.done || (allowed !== null && !allowed.has(t.id)));
 }
 
 export function visibleTasks(tasks: Task[], filter: Filter, query: string): Task[] {

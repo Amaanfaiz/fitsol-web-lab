@@ -20,6 +20,13 @@ Automated: `npm test` (Vitest + React Testing Library, jsdom).
 | TL-15 | Add works without `crypto.randomUUID` | `randomUUID` removed | add samples and a task | tasks created | as expected | Pass | unit and component test | Codex #5 |
 | TL-16 | Duplicate stored IDs rejected | duplicate IDs stored | load | error state | as expected | Pass | unit test | Codex #6 |
 | TL-17 | Failed reset warns user | `removeItem` throws | Start a fresh list | empty list and warning | as expected | Pass | component test | Codex #7 |
+| TL-18 | Late storage event doesn't roll back the list | local save after another tab's | deliver old event | newer task still shown | as expected | Pass | component test | Codex recheck |
+| TL-19 | Unsaved edits survive sync | save fails | another tab syncs | unsaved task and warning remain | as expected | Pass | component test | Codex recheck |
+| TL-20 | Clear completed removes only counted tasks | other tab completes one more | click Clear completed (1) | one removed, correct announcement | as expected | Pass | component test | Codex recheck |
+| TL-21 | Focus kept when sync removes the focused row | row focused | other tab deletes it | focus on next row | as expected | Pass | component test | Codex recheck |
 | TL-10 | Screen reader pass | NVDA/Narrator | add, complete, delete | announced correctly | not run | Skipped | needs manual check by trainee | |
 
 Never mark a test passed without running it. Record skipped tests and why.
+
+**Known limitation:** two tabs saving at the same instant can still overwrite each other
+(localStorage has no locking). Accepted for this lab; see `docs/reviews/2026-12-08-codex-task-list.md`.

@@ -33,6 +33,60 @@ against the pre-fix code and pass after the fix.
 | 6 | Stored-list schema rejects duplicate IDs, which shows the existing load-error state | "rejects stored data with duplicate task IDs" |
 | 7 | A failed reset shows "This fresh list is temporary and won't be saved." | "warns when broken saved data cannot be cleared" |
 
+## Recheck (Codex, 8 Dec 2026)
+
+Codex rechecked the fix commit `4274c19` (read-only, diff plus full component supplied). It marked
+5 findings resolved and 2 partly resolved (#1 and #4), and raised 3 new cross-tab issues.
+
+| Item | Decision | Fix / test |
+|---|---|---|
+| New: an old storage event can roll back the list | Fixed | Sync reads the current storage value, not `event.newValue`. Test: "ignores a queued event carrying an older snapshot" |
+| New: sync after a failed save drops unsaved edits | Fixed | Sync is skipped while this tab has unsaved edits; the warning stays. Test: "keeps unsaved edits…" |
+| New: "Clear completed (1)" can delete more than one | Fixed | Clears only the IDs the button counted and announces the real count. Test: "clears only the completed tasks the button counted" |
+| #4 partial: sync can remove the focused row | Fixed | Focus moves to the nearest row after a sync. Test: "moves focus when another tab removes the focused row" |
+| #1 partial: two tabs writing at the same instant | **Accepted limitation** | localStorage has no locking or transactions. A full fix needs IndexedDB transactions or the Web Locks API, which is out of scope for a single-user training lab. It must be addressed when this pattern is reused with a real backend (the database will own concurrency there). |
+
+All 4 new tests failed on `4274c19` and pass after the fix. Suite: 41 tests.
+
+## Raw Codex recheck output
+
+| # | Status | Reason |
+|---|---|---|
+| 1 | Partially resolved | Re-reading storage preserves changes already saved by another tab, but simultaneous 
+read–modify–write operations can still overwrite each other. |
+| 2 | Resolved | The input borders now use `border-strong`, and both placeholders use full-strength `ink-muted`, 
+meeting the respective 3:1 and 4.5:1 thresholds on the supplied backgrounds. |
+| 3 | Resolved | Clicking Add task with an empty title renders the error and connects it via `aria-describedby` before 
+moving focus to the title field. |
+| 4 | Partially resolved | Local toggle, delete, and clear actions restore focus, but a storage event can remove the 
+focused row without moving focus. |
+| 5 | Resolved | Both task creation paths use `newId()`, which falls back to `crypto.getRandomValues()` on plain HTTP. 
+|
+| 6 | Resolved | The storage parser rejects lists containing duplicate task IDs. |
+| 7 | Resolved | A failed reset now displays a visible alert when the fresh list opens. |
+
+### New issues
+
+- **High — `src/components/task-list/TaskApp.tsx:82`, incoming sync can discard unsaved edits.** If a tab’s write 
+fails and another tab saves successfully, the storage listener replaces the first tab’s in-memory list and silently 
+drops its unsaved edits. Preserve pending edits separately and reapply them to the incoming saved list. Regression 
+test: force a write failure, add a task, deliver a storage event containing a different task, and verify both tasks 
+remain visible and the unsaved warning remains.
+- **Medium — `src/components/task-list/TaskApp.tsx:88`, a queued storage event can roll back the visible list.** Tab B 
+saves, then tab A reads that snapshot and successfully adds a task before B’s event reaches A. When the event arrives, 
+A renders B’s older snapshot and its own saved task disappears from view. Read the current storage value when handling 
+the event. Regression test: deliver an older event after a newer successful local save and verify the newer task stays 
+visible.
+- **Medium — `src/components/task-list/TaskApp.tsx:140`, Clear completed can delete more tasks than its label 
+indicates.** If the button says “Clear completed (1)” and another tab completes a second task before the click, the 
+handler clears both from the latest snapshot and announces one. Capture the completed IDs represented by the button, 
+remove only those still completed, and announce the actual removal count. Regression test: change storage without 
+delivering its event, click “Clear completed (1),” and verify the newly completed task survives and the announcement 
+reports one deletion.
+
+**Verdict:** Request changes before merging. Cross-tab data loss remains possible, and incoming sync introduces a path 
+that silently discards unsaved edits.
+
 ## Raw Codex output
 ## Critical
 

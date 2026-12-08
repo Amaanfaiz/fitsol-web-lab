@@ -25,4 +25,4 @@ npm test
 - `AGENTS.md` (shared agent rules) and `CLAUDE.md` (imports AGENTS.md)
 
 ## Status
-Task-list lab built (add, complete, delete, filter, search; saved in localStorage) with 37 tests. Booking features are not built yet.
+Task-list lab built (add, complete, delete, filter, search; saved in localStorage) with 41 tests. Booking features are not built yet.

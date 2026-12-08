@@ -170,4 +170,78 @@ describe("TaskApp", () => {
       expect(screen.getByRole("alert").textContent).toContain("This fresh list is temporary");
     });
   });
+
+  describe("recheck fixes (Codex, 8 Dec)", () => {
+    const stored = (title: string, extra: Record<string, unknown> = {}) => ({
+      id: title.toLowerCase().replace(/\W+/g, "-"),
+      title,
+      done: false,
+      priority: "medium",
+      createdAt: new Date().toISOString(),
+      ...extra,
+    });
+    const fireStorage = (newValue: string | null) =>
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue, storageArea: window.localStorage }));
+      });
+
+    it("ignores a queued event carrying an older snapshot", async () => {
+      const user = userEvent.setup();
+      render(<TaskApp />);
+      const older = JSON.stringify([stored("From tab B")]);
+      window.localStorage.setItem(STORAGE_KEY, older);
+      await addTask(user, "Newer local task"); // saved on top of tab B's list
+
+      fireStorage(older); // B's event arrives late
+      expect(screen.getByRole("checkbox", { name: "Newer local task" })).toBeTruthy();
+      expect(screen.getByRole("checkbox", { name: "From tab B" })).toBeTruthy();
+    });
+
+    it("keeps unsaved edits when another tab syncs after a failed save", async () => {
+      const user = userEvent.setup();
+      render(<TaskApp />);
+      await screen.findByText("No tasks yet");
+      vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+        throw new Error("quota");
+      });
+      await addTask(user, "Unsaved task");
+      expect(screen.getByRole("alert").textContent).toContain("could not be saved");
+
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([stored("Other tab task")]));
+      fireStorage(window.localStorage.getItem(STORAGE_KEY));
+      expect(screen.getByRole("checkbox", { name: "Unsaved task" })).toBeTruthy();
+      expect(screen.getByRole("alert").textContent).toContain("could not be saved");
+    });
+
+    it("clears only the completed tasks the button counted", async () => {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([stored("Done here", { done: true }), stored("Still open")]),
+      );
+      const user = userEvent.setup();
+      render(<TaskApp />);
+      await screen.findByRole("button", { name: "Clear completed (1)" });
+
+      // Another tab completes "Still open" without this tab hearing about it yet.
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([stored("Done here", { done: true }), stored("Still open", { done: true })]),
+      );
+      await user.click(screen.getByRole("button", { name: "Clear completed (1)" }));
+
+      expect(saved().map((t) => t.title)).toEqual(["Still open"]);
+      expect(screen.getByText("Cleared 1 completed task.")).toBeTruthy();
+    });
+
+    it("moves focus when another tab removes the focused row", async () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([stored("First"), stored("Second")]));
+      render(<TaskApp />);
+      const first = await screen.findByRole("checkbox", { name: "First" });
+      first.focus();
+
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([stored("Second")]));
+      fireStorage(window.localStorage.getItem(STORAGE_KEY));
+      expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Second" }));
+    });
+  });
 });

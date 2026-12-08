@@ -57,6 +57,17 @@ const PRIORITY_STYLE: Record<Priority, string> = {
   low: "bg-success-50 text-success-700",
 };
 
+/**
+ * After a row disappears, keep keyboard focus nearby: the row now in the same position,
+ * the last row, or the fallback (the new-task field) when nothing is left.
+ */
+function focusNearRow(next: Task[], filter: Filter, query: string, index: number, fallback: HTMLElement | null) {
+  const rows = visibleTasks(next, filter, query);
+  const target = rows[Math.min(index, rows.length - 1)];
+  const el = target ? document.getElementById(`task-${target.id}`) : fallback;
+  el?.focus();
+}
+
 export function TaskApp() {
   const [state, dispatch] = useReducer(reducer, { status: "loading" });
   const [title, setTitle] = useState("");
@@ -87,12 +98,29 @@ export function TaskApp() {
     function onStorage(event: StorageEvent) {
       if (event.storageArea !== window.localStorage) return;
       if (event.key !== STORAGE_KEY && event.key !== null) return;
-      const parsed = parseStoredTasks(event.key === null ? null : event.newValue);
-      if (parsed.ok) dispatch({ type: "loaded", tasks: parsed.tasks });
+      // This tab holds edits it couldn't save. Keep them, and the warning, rather than replace them.
+      if (saveError !== null) return;
+      // Read the current value, not event.newValue: a queued event can carry an older snapshot.
+      let raw: string | null;
+      try {
+        raw = window.localStorage.getItem(STORAGE_KEY);
+      } catch {
+        return;
+      }
+      const parsed = parseStoredTasks(raw);
+      if (!parsed.ok) return;
+
+      const focused = document.activeElement;
+      const rows = Array.from(document.querySelectorAll("[data-task-row]"));
+      const focusedIndex = rows.findIndex((row) => focused !== null && row.contains(focused));
+      flushSync(() => dispatch({ type: "loaded", tasks: parsed.tasks }));
+      if (focusedIndex >= 0 && focused !== null && !focused.isConnected) {
+        focusNearRow(parsed.tasks, filter, query, focusedIndex, titleRef.current);
+      }
     }
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [saveError, filter, query]);
 
   /**
    * Apply a change to the latest saved list, save it, and show a warning if the browser refuses.
@@ -121,15 +149,8 @@ export function TaskApp() {
     return next;
   }
 
-  /**
-   * After a row disappears, keep keyboard focus nearby: the row now in the same position,
-   * the last row, or the new-task field when nothing is left.
-   */
   function focusNear(next: Task[], index: number) {
-    const rows = visibleTasks(next, filter, query);
-    const target = rows[Math.min(index, rows.length - 1)];
-    const el = target ? document.getElementById(`task-${target.id}`) : titleRef.current;
-    el?.focus();
+    focusNearRow(next, filter, query, index, titleRef.current);
   }
 
   function handleToggle(task: Task, index: number) {
@@ -143,9 +164,15 @@ export function TaskApp() {
     focusNear(next, index);
   }
 
-  function handleClearCompleted(count: number) {
-    const next = update(clearCompleted);
-    setAnnouncement(`Cleared ${count} completed ${count === 1 ? "task" : "tasks"}.`);
+  /** Clear only the completed tasks this tab showed, and announce how many were really removed. */
+  function handleClearCompleted(shownIds: string[]) {
+    let removed = 0;
+    const next = update((t) => {
+      const kept = clearCompleted(t, shownIds);
+      removed = t.length - kept.length;
+      return kept;
+    });
+    setAnnouncement(`Cleared ${removed} completed ${removed === 1 ? "task" : "tasks"}.`);
     focusNear(next, 0);
   }
 
@@ -329,7 +356,7 @@ export function TaskApp() {
           ) : (
             <ul className="divide-y divide-border">
               {shown.map((task, index) => (
-                <li key={task.id} className="flex items-center gap-3 px-4 py-3">
+                <li key={task.id} data-task-row className="flex items-center gap-3 px-4 py-3">
                   <input
                     id={`task-${task.id}`}
                     type="checkbox"
@@ -365,7 +392,7 @@ export function TaskApp() {
             <div className="border-t border-border p-3 text-right">
               <button
                 type="button"
-                onClick={() => handleClearCompleted(doneCount)}
+                onClick={() => handleClearCompleted(state.tasks.filter((t) => t.done).map((t) => t.id))}
                 className="rounded-sm px-3 py-2 text-sm text-ink-muted hover:bg-canvas hover:text-ink"
               >
                 Clear completed ({doneCount})
