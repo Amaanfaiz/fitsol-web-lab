@@ -25,15 +25,15 @@ Training lab for the FITSOL Engineering Academy (week 1, 7–11 Dec 2026): a res
 prototype that grows into Project 1, FITSOL Service Booking. Specs live in `docs/`.
 
 ## Stack
-TypeScript, Next.js (App Router, `src/` dir), React, Tailwind CSS. Planned: shadcn/ui, PostgreSQL,
-Prisma, Zod, Vitest, React Testing Library, Playwright.
+TypeScript, Next.js (App Router, `src/` dir), React, Tailwind CSS, Zod, Vitest 4 + React Testing
+Library (jsdom). Planned: shadcn/ui, PostgreSQL, Prisma, Playwright.
 
 ## Commands
 - `npm run dev`: dev server on http://localhost:3000
 - `npm run lint`: ESLint
 - `npm run typecheck`: `tsc --noEmit`
 - `npm run build`: production build
-- Tests: not configured yet (Vitest/Playwright to be added)
+- `npm test`: Vitest unit and component tests (Playwright still to be added)
 
 Run lint, typecheck and build before saying a change is done, and report their real output.
 
