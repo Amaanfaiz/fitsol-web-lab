@@ -1,0 +1,84 @@
+import { z } from "zod";
+
+/** Task-list domain logic. Pure functions only, so it is easy to unit test. */
+
+export const PRIORITIES = ["low", "medium", "high"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+export const TITLE_MAX = 120;
+
+export const taskSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  done: z.boolean(),
+  priority: z.enum(PRIORITIES),
+  createdAt: z.iso.datetime(),
+});
+export type Task = z.infer<typeof taskSchema>;
+
+export const newTaskSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Enter a task name.")
+    .max(TITLE_MAX, `Keep it under ${TITLE_MAX} characters.`),
+  priority: z.enum(PRIORITIES),
+});
+export type NewTask = z.infer<typeof newTaskSchema>;
+
+export type Filter = "all" | "active" | "done";
+
+/** Validate form input. Returns the cleaned value or a user-facing message. */
+export function validateNewTask(
+  input: unknown,
+): { ok: true; value: NewTask } | { ok: false; error: string } {
+  const result = newTaskSchema.safeParse(input);
+  if (result.success) return { ok: true, value: result.data };
+  return { ok: false, error: result.error.issues[0]?.message ?? "Invalid task." };
+}
+
+export function createTask(input: NewTask, id: string, now: Date): Task {
+  return { id, title: input.title, priority: input.priority, done: false, createdAt: now.toISOString() };
+}
+
+export function addTask(tasks: Task[], task: Task): Task[] {
+  return [task, ...tasks];
+}
+
+export function toggleTask(tasks: Task[], id: string): Task[] {
+  return tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+}
+
+export function removeTask(tasks: Task[], id: string): Task[] {
+  return tasks.filter((t) => t.id !== id);
+}
+
+export function clearCompleted(tasks: Task[]): Task[] {
+  return tasks.filter((t) => !t.done);
+}
+
+export function visibleTasks(tasks: Task[], filter: Filter, query: string): Task[] {
+  const q = query.trim().toLowerCase();
+  return tasks.filter((t) => {
+    if (filter === "active" && t.done) return false;
+    if (filter === "done" && !t.done) return false;
+    return q === "" || t.title.toLowerCase().includes(q);
+  });
+}
+
+/**
+ * Parse stored JSON. Bad or tampered data is reported rather than trusted,
+ * so the UI can show an error state instead of crashing.
+ */
+export function parseStoredTasks(
+  raw: string | null,
+): { ok: true; tasks: Task[] } | { ok: false; error: string } {
+  if (raw === null) return { ok: true, tasks: [] };
+  try {
+    const result = z.array(taskSchema).safeParse(JSON.parse(raw));
+    if (result.success) return { ok: true, tasks: result.data };
+    return { ok: false, error: "Saved tasks are in an unexpected format." };
+  } catch {
+    return { ok: false, error: "Saved tasks could not be read." };
+  }
+}

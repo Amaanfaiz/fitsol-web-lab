@@ -4,3 +4,12 @@
 - Set up the web lab: Next.js + TypeScript + Tailwind + ESLint; lint, typecheck and build pass.
 - Concepts to explain without AI: _fill in_
 - What failed and how I diagnosed it: _fill in_
+- Built the task-list lab: pure logic in `src/lib/tasks.ts`, UI in `TaskApp.tsx`, 18 tests.
+- Problem hit: ESLint `react-hooks/set-state-in-effect` flagged saving in an effect. Fix: save
+  inside the event handler (`update()`), which is what the React docs recommend.
+- Problem hit: `@testing-library/jest-dom` latest needs Vitest 5, which needs Node 24.15+ (we have
+  24.13). Fix: Vitest 4 + jsdom 27, without jest-dom.
+- Five examples to explain without AI: (1) why `useEffect` is needed to read localStorage,
+  (2) how `useReducer` models loading/error/ready, (3) why task functions return new arrays,
+  (4) how Zod `safeParse` protects against corrupt saved data, (5) how `aria-describedby` links an
+  error to its input.
