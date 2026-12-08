@@ -18,3 +18,6 @@
   confirmed the new tests fail on the old code.
 - Concepts learned: `storage` events between tabs, `flushSync` for focusing elements right after
   a state change, secure-context-only browser APIs (`crypto.randomUUID`).
+- First CI run failed at typecheck: `LayoutProps` not found. It is generated into `.next/` by
+  Next.js, so it existed locally but not on a clean CI checkout. Fix: `next typegen && tsc --noEmit`
+  (from the Next.js CLI docs). Lesson: reproduce CI on a clean clone, not in a working folder.
