@@ -3,8 +3,10 @@ import { randomUUID } from "node:crypto";
 import {
   SLOT_TIMES,
   bookingInputSchema,
+  businessNow,
   fieldErrors,
-  isOpenDay,
+  isBookableDate,
+  isFutureSlot,
   sortByDateTime,
   todayInBusinessZone,
   type Booking,
@@ -88,16 +90,18 @@ export async function listBookings(): Promise<Booking[]> {
   return [...store().bookings].sort(sortByDateTime);
 }
 
-/** Times still free for a service on a date. Empty on closed days. */
+/** Times still free for a service on a date: empty on closed, past or out-of-window days, and
+ * today's times that have already started are left out. Same rules as createBooking. */
 export async function availableTimes(serviceId: string, date: string): Promise<string[]> {
   await connection();
-  if (!isOpenDay(date)) return [];
+  const now = businessNow(new Date());
+  if (!isBookableDate(date, now.date)) return [];
   const taken = new Set(
     store()
       .bookings.filter((b) => b.serviceId === serviceId && b.date === date && b.status !== "cancelled")
       .map((b) => b.time),
   );
-  return SLOT_TIMES.filter((t) => !taken.has(t));
+  return SLOT_TIMES.filter((t) => !taken.has(t) && isFutureSlot(date, t, now));
 }
 
 export type CreateBookingResult =
@@ -111,8 +115,9 @@ export type CreateBookingResult =
  * The check-and-insert runs synchronously, so two requests can't both take the same slot.
  */
 export async function createBooking(input: unknown): Promise<CreateBookingResult> {
-  const today = await getToday();
-  const parsed = bookingInputSchema(today).safeParse(input);
+  await connection();
+  const now = businessNow(new Date());
+  const parsed = bookingInputSchema(now.date, now.time).safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid", errors: fieldErrors(parsed.error) };
 
   const data = parsed.data;

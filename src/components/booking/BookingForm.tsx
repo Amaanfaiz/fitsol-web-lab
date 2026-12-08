@@ -22,6 +22,8 @@ type Values = Record<BookingField, string>;
 type Errors = Partial<Record<BookingField, string>>;
 type SlotResult = { key: string; times: string[] } | { key: string; error: true };
 
+const SLOT_TAKEN = "That time was just booked by someone else. Choose another time.";
+
 const FIELD_ORDER: BookingField[] = ["customerName", "customerEmail", "serviceId", "date", "time", "notes"];
 
 const INPUT =
@@ -36,15 +38,17 @@ export function BookingForm({
   today: string;
   initialServiceId?: string;
 }) {
+  const validInitialService = services.some((s) => s.id === initialServiceId) ? initialServiceId : "";
   const empty: Values = {
     customerName: "",
     customerEmail: "",
-    serviceId: services.some((s) => s.id === initialServiceId) ? initialServiceId : "",
+    serviceId: validInitialService,
     date: "",
     time: "",
     notes: "",
   };
   const [values, setValues] = useState<Values>(empty);
+  const [appliedServiceParam, setAppliedServiceParam] = useState(validInitialService);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -56,6 +60,18 @@ export function BookingForm({
   const ids = Object.fromEntries(FIELD_ORDER.map((f) => [f, `${idBase}-${f}`])) as Record<BookingField, string>;
   const fieldRefs = useRef<Partial<Record<BookingField, HTMLElement | null>>>({});
   const confirmationRef = useRef<HTMLHeadingElement>(null);
+  const focusTimeAfterRefresh = useRef(false);
+
+  // The page can be revisited with a different ?service= while React keeps this form mounted.
+  // Follow the new service and clear the time that belonged to the old one (adjusting state
+  // during render, as the React docs advise, so no stale service can be submitted).
+  if (appliedServiceParam !== validInitialService) {
+    setAppliedServiceParam(validInitialService);
+    if (validInitialService) {
+      setValues((v) => ({ ...v, serviceId: validInitialService, time: "" }));
+      setErrors((e) => ({ ...e, serviceId: undefined, time: undefined }));
+    }
+  }
 
   const service = services.find((s) => s.id === values.serviceId);
   const sunday = isValidDate(values.date) && weekday(values.date) === 0;
@@ -84,9 +100,19 @@ export function BookingForm({
     return () => controller.abort();
   }, [slotKey]);
 
+  // After a slot conflict, move focus once the fresh times have arrived and the select is enabled.
+  // If nothing is left that day, the date field is the next useful place.
+  useEffect(() => {
+    if (!focusTimeAfterRefresh.current || !slotsForKey) return;
+    focusTimeAfterRefresh.current = false;
+    const hasTimes = "times" in slotsForKey && slotsForKey.times.length > 0;
+    (hasTimes ? fieldRefs.current.time : fieldRefs.current.date)?.focus();
+  }, [slotsForKey]);
+
   function set(field: BookingField, value: string) {
     setValues((v) => ({ ...v, [field]: value, ...(field === "serviceId" || field === "date" ? { time: "" } : {}) }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
+    if (field === "time") setServerError((m) => (m === SLOT_TAKEN ? null : m));
   }
 
   function focusFirstError(errs: Errors) {
@@ -121,13 +147,12 @@ export function BookingForm({
         return;
       }
       if (res.status === 409) {
-        const errs = { time: "That time was just booked by someone else. Choose another time." };
-        flushSync(() => {
-          setErrors(errs);
-          setValues((v) => ({ ...v, time: "" }));
-          setSlotRefresh((n) => n + 1);
-        });
-        focusFirstError(errs);
+        // The alert announces the conflict straight away; focus follows when the new times load.
+        focusTimeAfterRefresh.current = true;
+        setErrors({ time: SLOT_TAKEN });
+        setServerError(SLOT_TAKEN);
+        setValues((v) => ({ ...v, time: "" }));
+        setSlotRefresh((n) => n + 1);
         return;
       }
       if (res.status === 400 || res.status === 404) {

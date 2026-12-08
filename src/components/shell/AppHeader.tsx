@@ -30,7 +30,6 @@ export function AppHeader() {
     setOpen(false);
   }
 
-
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4">
@@ -88,6 +87,7 @@ export function AppHeader() {
               <Link
                 href={l.href}
                 aria-current={isActive(pathname, l.href) ? "page" : undefined}
+                onClick={() => setOpen(false)}
                 className={LINK_CLASS}
               >
                 {l.label}
@@ -97,6 +97,7 @@ export function AppHeader() {
           <li className="pt-2 sm:hidden">
             <Link
               href="/bookings/new"
+              onClick={() => setOpen(false)}
               className="flex h-11 items-center justify-center rounded-sm bg-brand-600 text-sm font-medium text-white hover:bg-brand-700"
             >
               New booking

@@ -115,8 +115,49 @@ describe("BookingForm", () => {
     await fillValid(user);
     await user.click(screen.getByRole("button", { name: "Book appointment" }));
 
-    expect(await screen.findByText("That time was just booked by someone else. Choose another time.")).toBeTruthy();
+    // Codex review (8 Dec) #2: announced in an alert, and focus lands on an enabled Time select.
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/just booked by someone else/);
+    const time = screen.getByLabelText("Time") as HTMLSelectElement;
+    expect(time.value).toBe("");
+    expect(time.getAttribute("aria-invalid")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(time));
+    expect(time.disabled).toBe(false);
+
+    await user.selectOptions(time, "09:00");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("moves focus to the date when no times are left after a conflict", async () => {
+    let slotCalls = 0;
+    mockFetch((url) => {
+      if (url === "/api/bookings") return json(409, { code: "slot_taken" });
+      slotCalls += 1;
+      return json(200, { times: slotCalls === 1 ? ["15:00"] : [] });
+    });
+    const user = userEvent.setup();
+    render(<BookingForm services={services} today={today} />);
+    await fillValid(user);
+    await user.click(screen.getByRole("button", { name: "Book appointment" }));
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Date")));
+    expect(screen.getByText("No times left on this date. Try another day.")).toBeTruthy();
+  });
+
+  // Codex review (8 Dec) #3: a new ?service= must replace the old selection and its time.
+  it("follows a changed service link while keeping the customer details", async () => {
+    mockFetch(slotsOk);
+    const user = userEvent.setup();
+    const { rerender } = render(<BookingForm services={services} today={today} initialServiceId="svc-web" />);
+    await user.type(screen.getByLabelText("Full name"), "Jordan Test");
+    await user.type(screen.getByLabelText("Date"), "2026-12-09");
+    await waitFor(() => expect((screen.getByLabelText("Time") as HTMLSelectElement).disabled).toBe(false));
+    await user.selectOptions(screen.getByLabelText("Time"), "15:00");
+
+    rerender(<BookingForm services={services} today={today} initialServiceId="svc-laptop" />);
+    expect((screen.getByLabelText("Service") as HTMLSelectElement).value).toBe("svc-laptop");
     expect((screen.getByLabelText("Time") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe("Jordan Test");
   });
 
   it("shows server field errors (400) on the right field", async () => {

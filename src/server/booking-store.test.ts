@@ -42,6 +42,30 @@ describe("booking store", () => {
     expect(await availableTimes("svc-app", "2026-12-14")).toContain("15:00"); // seeded cancelled booking
   });
 
+  // Codex review (8 Dec) #1: slots and bookings must follow the same date/time rules.
+  it("offers only today's times that haven't started (now 12:00 London)", async () => {
+    expect(await availableTimes("svc-laptop", "2026-12-08")).toEqual(["13:00", "14:00", "15:00", "16:00"]);
+  });
+
+  it("offers no times on past dates or beyond the 60-day window", async () => {
+    expect(await availableTimes("svc-laptop", "2026-12-07")).toEqual([]);
+    expect(await availableTimes("svc-laptop", "2027-02-06")).not.toEqual([]); // day 60, a Saturday
+    expect(await availableTimes("svc-laptop", "2027-02-08")).toEqual([]);
+  });
+
+  it("rejects a booking for a time earlier today, accepts a later one", async () => {
+    const past = await createBooking({ ...valid, serviceId: "svc-laptop", date: "2026-12-08", time: "11:00" });
+    expect(past).toMatchObject({ ok: false, code: "invalid", errors: { time: expect.stringContaining("passed") } });
+    const now = await createBooking({ ...valid, serviceId: "svc-laptop", date: "2026-12-08", time: "12:00" });
+    expect(now.ok).toBe(false);
+    expect((await createBooking({ ...valid, serviceId: "svc-laptop", date: "2026-12-08", time: "13:00" })).ok).toBe(true);
+  });
+
+  it("rejects an over-long email", async () => {
+    const r = await createBooking({ ...valid, customerEmail: `${"a".repeat(250)}@example.com` });
+    expect(r).toMatchObject({ ok: false, code: "invalid", errors: { customerEmail: expect.any(String) } });
+  });
+
   it("creates a pending booking and takes the slot", async () => {
     const r = await createBooking(valid);
     expect(r.ok).toBe(true);

@@ -30,4 +30,4 @@ npm test
 - Booking dashboard: `/` (overview), `/services`, `/bookings`, `/bookings/new`, plus
   `GET /api/services`, `GET /api/slots`, `GET|POST /api/bookings`. Data is synthetic and held in
   memory (resets on restart) until the Prisma database lands.
-- 97 tests.
+- 107 tests.
