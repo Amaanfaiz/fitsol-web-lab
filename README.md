@@ -15,6 +15,7 @@ npm run dev                  # http://localhost:3000
 npm run lint
 npm run typecheck
 npm run build
+npm test
 ```
 
 ## Docs
@@ -24,4 +25,4 @@ npm run build
 - `AGENTS.md` (shared agent rules) and `CLAUDE.md` (imports AGENTS.md)
 
 ## Status
-Starter scaffold verified. Booking features are not built yet.
+Task-list lab built (add, complete, delete, filter, search; saved in localStorage) with 41 tests. Booking features are not built yet.
