@@ -31,7 +31,7 @@ Library (jsdom). Planned: shadcn/ui, PostgreSQL, Prisma, Playwright.
 ## Commands
 - `npm run dev`: dev server on http://localhost:3000
 - `npm run lint`: ESLint
-- `npm run typecheck`: `tsc --noEmit`
+- `npm run typecheck`: `next typegen && tsc --noEmit` (generates route types like `LayoutProps` first)
 - `npm run build`: production build
 - `npm test`: Vitest unit and component tests (Playwright still to be added)
 
