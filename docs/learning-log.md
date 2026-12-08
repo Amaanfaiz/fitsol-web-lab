@@ -13,3 +13,8 @@
   (2) how `useReducer` models loading/error/ready, (3) why task functions return new arrays,
   (4) how Zod `safeParse` protects against corrupt saved data, (5) how `aria-describedby` links an
   error to its input.
+- Codex review found 7 issues (0 critical). I had checked text contrast but missed the input
+  borders: non-text UI needs 3:1 (WCAG 1.4.11). Fixed all 7, each with a regression test, and
+  confirmed the new tests fail on the old code.
+- Concepts learned: `storage` events between tabs, `flushSync` for focusing elements right after
+  a state change, secure-context-only browser APIs (`crypto.randomUUID`).

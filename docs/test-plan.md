@@ -13,6 +13,13 @@ Automated: `npm test` (Vitest + React Testing Library, jsdom).
 | TL-07 | Corrupt storage handled | `{broken` stored | load page | error card, recovery works | as expected | Pass | component test | |
 | TL-08 | Persist across refresh | browser | add samples, tick one, reload | state kept | as expected | Pass | manual, 8 Dec | |
 | TL-09 | Responsive 375/768/1440 | browser | resize | no overflow or clipping | as expected | Pass | manual screenshots, 8 Dec | |
+| TL-11 | Two tabs don't overwrite each other | 2 tabs open | add in A, add in B | both tasks saved, both tabs show both | as expected | Pass | component tests; manual two-tab check, 8 Dec | Codex #1 |
+| TL-12 | Control borders ≥3:1, text ≥4.5:1 | none | token contrast test | all pairs pass | as expected | Pass | `src/app/tokens.test.ts` | Codex #2 |
+| TL-13 | Empty submit focuses field with described error | none | click Add on empty form | focus on "New task", error announced via description | as expected | Pass | component test; browser check, 8 Dec | Codex #3 |
+| TL-14 | Focus kept when a row disappears | sample tasks | toggle under Active, delete, clear completed | focus moves to the next row or the title field | as expected | Pass | 3 component tests | Codex #4 |
+| TL-15 | Add works without `crypto.randomUUID` | `randomUUID` removed | add samples and a task | tasks created | as expected | Pass | unit and component test | Codex #5 |
+| TL-16 | Duplicate stored IDs rejected | duplicate IDs stored | load | error state | as expected | Pass | unit test | Codex #6 |
+| TL-17 | Failed reset warns user | `removeItem` throws | Start a fresh list | empty list and warning | as expected | Pass | component test | Codex #7 |
 | TL-10 | Screen reader pass | NVDA/Narrator | add, complete, delete | announced correctly | not run | Skipped | needs manual check by trainee | |
 
 Never mark a test passed without running it. Record skipped tests and why.

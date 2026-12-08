@@ -21,7 +21,8 @@
   /* Neutrals */
   --color-surface: #ffffff;
   --color-canvas: #f6f7f9;
-  --color-border: #dde1e7;
+  --color-border: #dde1e7; /* decorative dividers only (1.3:1) */
+  --color-border-strong: #767f8e; /* form control outlines: 4.0:1 on white, 3.8:1 on canvas (needs 3:1) */
   --color-ink: #16191f; /* body text: 17.6:1 on white */
   --color-ink-muted: #5a6270; /* secondary text: 6.2:1 on white, 5.7:1 on canvas */
 

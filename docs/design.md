@@ -16,12 +16,14 @@ using Tailwind `text-xs … text-3xl`. Body line height 1.5.
 | ink | #16191f | body text | 17.6:1 on white |
 | ink-muted | #5a6270 | secondary text | 6.2:1 on white, 5.7:1 on canvas |
 | canvas / surface | #f6f7f9 / #ffffff | page / cards | n/a |
-| border | #dde1e7 | dividers, inputs | decorative |
+| border | #dde1e7 | dividers only | decorative (1.3:1) |
+| border-strong | #767f8e | input, select, search and filter outlines | 4.0:1 on white, 3.8:1 on canvas (needs 3:1) |
 | danger-600 on danger-50 | #c62828 | errors, delete, high priority | 5.6:1 on white |
 | warning-700 on warning-50 | #8a5300 | save warnings, medium priority | 5.9:1 |
 | success-700 on success-50 | #1d6b34 | low priority, success | 6.1:1 |
 
-Every text pairing meets WCAG 2.2 AA (4.5:1). Ratios were calculated, not estimated.
+Every text pairing meets WCAG 2.2 AA (4.5:1), and form-control outlines meet the 3:1 non-text
+minimum. `src/app/tokens.test.ts` enforces both, so a colour change that breaks them fails the tests.
 
 ## Spacing and shape
 4/8-point spacing via Tailwind (`p-1`=4px, `p-2`=8px, `p-4`=16px …). Radius: sm 6px (inputs,

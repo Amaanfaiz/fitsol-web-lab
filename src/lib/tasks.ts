@@ -37,6 +37,16 @@ export function validateNewTask(
   return { ok: false, error: result.error.issues[0]?.message ?? "Invalid task." };
 }
 
+/**
+ * Unique ID for a new task. `crypto.randomUUID` only exists on secure origins (https, localhost),
+ * so fall back to `getRandomValues`, which also works on plain-HTTP network previews.
+ */
+export function newId(cryptoImpl: Pick<Crypto, "getRandomValues"> & Partial<Pick<Crypto, "randomUUID">> = crypto): string {
+  if (typeof cryptoImpl.randomUUID === "function") return cryptoImpl.randomUUID();
+  const bytes = cryptoImpl.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function createTask(input: NewTask, id: string, now: Date): Task {
   return { id, title: input.title, priority: input.priority, done: false, createdAt: now.toISOString() };
 }
@@ -66,6 +76,10 @@ export function visibleTasks(tasks: Task[], filter: Filter, query: string): Task
   });
 }
 
+const storedTasksSchema = z
+  .array(taskSchema)
+  .refine((tasks) => new Set(tasks.map((t) => t.id)).size === tasks.length, "Duplicate task IDs.");
+
 /**
  * Parse stored JSON. Bad or tampered data is reported rather than trusted,
  * so the UI can show an error state instead of crashing.
@@ -75,7 +89,7 @@ export function parseStoredTasks(
 ): { ok: true; tasks: Task[] } | { ok: false; error: string } {
   if (raw === null) return { ok: true, tasks: [] };
   try {
-    const result = z.array(taskSchema).safeParse(JSON.parse(raw));
+    const result = storedTasksSchema.safeParse(JSON.parse(raw));
     if (result.success) return { ok: true, tasks: result.data };
     return { ok: false, error: "Saved tasks are in an unexpected format." };
   } catch {
