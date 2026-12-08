@@ -1,6 +1,32 @@
 # Test plan
 
+Automated: `npm test` (Vitest + React Testing Library, jsdom).
+
 | ID | Requirement | Preconditions | Steps | Expected | Actual | Pass/Fail | Evidence | Defect |
 |----|-------------|---------------|-------|----------|--------|-----------|----------|--------|
+| TL-01 | Valid task is accepted and trimmed | none | `validateNewTask` with padded title | trimmed value | as expected | Pass | `src/lib/tasks.test.ts` | |
+| TL-02 | Empty title rejected with message | none | submit blank | “Enter a task name.” + `aria-invalid` | as expected | Pass | unit + component test | |
+| TL-03 | Title over 120 chars rejected | none | validate 121 chars | rejected | as expected | Pass | unit test | |
+| TL-04 | Add, persist, complete | empty storage | type, Add, tick | saved to localStorage, checkbox checked | as expected | Pass | `TaskApp.test.tsx` | |
+| TL-05 | Delete task | 3 sample tasks | click delete | 2 tasks remain | as expected | Pass | component test | |
+| TL-06 | Filter and search | mixed list | filter/search | correct subset | as expected | Pass | unit test | |
+| TL-07 | Corrupt storage handled | `{broken` stored | load page | error card, recovery works | as expected | Pass | component test | |
+| TL-08 | Persist across refresh | browser | add samples, tick one, reload | state kept | as expected | Pass | manual, 8 Dec | |
+| TL-09 | Responsive 375/768/1440 | browser | resize | no overflow or clipping | as expected | Pass | manual screenshots, 8 Dec | |
+| TL-11 | Two tabs don't overwrite each other | 2 tabs open | add in A, add in B | both tasks saved, both tabs show both | as expected | Pass | component tests; manual two-tab check, 8 Dec | Codex #1 |
+| TL-12 | Control borders ≥3:1, text ≥4.5:1 | none | token contrast test | all pairs pass | as expected | Pass | `src/app/tokens.test.ts` | Codex #2 |
+| TL-13 | Empty submit focuses field with described error | none | click Add on empty form | focus on "New task", error announced via description | as expected | Pass | component test; browser check, 8 Dec | Codex #3 |
+| TL-14 | Focus kept when a row disappears | sample tasks | toggle under Active, delete, clear completed | focus moves to the next row or the title field | as expected | Pass | 3 component tests | Codex #4 |
+| TL-15 | Add works without `crypto.randomUUID` | `randomUUID` removed | add samples and a task | tasks created | as expected | Pass | unit and component test | Codex #5 |
+| TL-16 | Duplicate stored IDs rejected | duplicate IDs stored | load | error state | as expected | Pass | unit test | Codex #6 |
+| TL-17 | Failed reset warns user | `removeItem` throws | Start a fresh list | empty list and warning | as expected | Pass | component test | Codex #7 |
+| TL-18 | Late storage event doesn't roll back the list | local save after another tab's | deliver old event | newer task still shown | as expected | Pass | component test | Codex recheck |
+| TL-19 | Unsaved edits survive sync | save fails | another tab syncs | unsaved task and warning remain | as expected | Pass | component test | Codex recheck |
+| TL-20 | Clear completed removes only counted tasks | other tab completes one more | click Clear completed (1) | one removed, correct announcement | as expected | Pass | component test | Codex recheck |
+| TL-21 | Focus kept when sync removes the focused row | row focused | other tab deletes it | focus on next row | as expected | Pass | component test | Codex recheck |
+| TL-10 | Screen reader pass | NVDA/Narrator | add, complete, delete | announced correctly | not run | Skipped | needs manual check by trainee | |
 
 Never mark a test passed without running it. Record skipped tests and why.
+
+**Known limitation:** two tabs saving at the same instant can still overwrite each other
+(localStorage has no locking). Accepted for this lab; see `docs/reviews/2026-12-08-codex-task-list.md`.
