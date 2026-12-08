@@ -12,9 +12,9 @@ Recorded Tue 8 Dec 2026 on Windows 11 Home (10.0.26300).
 | Docker | 29.8.0, build 88096ef | installed |
 | Next.js | 16.5.1 | project dependency |
 | TypeScript | 5.9.3 | project dependency |
-| Claude Code CLI | — | **not on PATH**; install pending |
-| Codex CLI | — | **not on PATH**; install pending |
-| GitHub CLI | — | **not on PATH**; install pending |
+| Claude Code CLI | 2.1.332 | installed via winget |
+| Codex CLI | 0.174.0 | installed via npm (`@openai/codex`) |
+| GitHub CLI | 2.106.1 | installed via winget; `gh auth login` done (HTTPS, browser login) |
 | Android Studio / emulator | — | not checked yet |
 
 ## Git identity
@@ -34,10 +34,19 @@ npx create-next-app@latest fitsol-web-lab --ts --eslint --tailwind --app --src-d
 | Build | `npm run build` | pass (static routes `/`, `/_not-found`) |
 | Dev server | `npm run dev` | starter page renders at http://localhost:3000 |
 
+## GitHub
+Signed in as a **personal** account, which belongs to no organisation. The pack forbids personal
+ownership of company assets, so no repo has been created yet. Waiting on the company GitHub
+organisation (or the company account) from the manager.
+
 ## Outstanding
-- Install Claude Code CLI, Codex CLI and GitHub CLI; record versions here.
+- Run `claude` → `/doctor` and `codex` sign-in inside the repo; record any issues.
 - Create the private GitHub repo under the company organisation and push.
 - Mobile lab (`fitsol-mobile-lab`) and `npx expo-doctor`, scheduled for Thu 10 Dec.
+
+## Fixed issue: `winget` not recognised (8 Dec)
+`winget.exe` was installed, but `%LOCALAPPDATA%\Microsoft\WindowsApps` was missing from the user
+PATH. Ran it by full path (`& "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe" install ...`).
 
 ## Known issue
 The workspace is inside OneDrive. Syncing `node_modules` can cause slow installs or file-lock
