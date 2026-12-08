@@ -36,6 +36,8 @@ Library (jsdom). Planned: shadcn/ui, PostgreSQL, Prisma, Playwright.
 - `npm test`: Vitest unit and component tests (Playwright still to be added)
 
 Run lint, typecheck and build before saying a change is done, and report their real output.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, typecheck, test and build on every PR and on
+pushes to master; any failure fails the check.
 
 ## Coding style
 - Strict TypeScript; no `any` without a comment explaining why.
