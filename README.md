@@ -19,6 +19,7 @@ npm test
 ```
 
 ## Docs
+- `docs/roadmap.md`: the full 90-day plan (phases, repos, gates, approvals needed)
 - `setup.md`: tool versions and verification evidence
 - `docs/brief.md`, `docs/architecture.md`, `docs/design.md`, `docs/test-plan.md`,
   `docs/release.md`, `docs/learning-log.md`
