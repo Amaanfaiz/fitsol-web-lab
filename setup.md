@@ -35,13 +35,15 @@ npx create-next-app@latest fitsol-web-lab --ts --eslint --tailwind --app --src-d
 | Dev server | `npm run dev` | starter page renders at http://localhost:3000 |
 
 ## GitHub
-Signed in as a **personal** account, which belongs to no organisation. The pack forbids personal
-ownership of company assets, so no repo has been created yet. Waiting on the company GitHub
-organisation (or the company account) from the manager.
+Repo: https://github.com/Amaanfaiz/fitsol-web-lab (**private**, created 8 Dec 2026).
+
+Interim arrangement: hosted on the trainee's personal account because no company GitHub
+organisation has been provided yet. Transfer it to the company organisation once access is granted
+(GitHub → Settings → Transfer ownership) and update this record.
 
 ## Outstanding
 - Run `claude` → `/doctor` and `codex` sign-in inside the repo; record any issues.
-- Create the private GitHub repo under the company organisation and push.
+- Transfer the repo to the company GitHub organisation when it is available.
 - Mobile lab (`fitsol-mobile-lab`) and `npx expo-doctor`, scheduled for Thu 10 Dec.
 
 ## Fixed issue: `winget` not recognised (8 Dec)
