@@ -3,6 +3,7 @@ import {
   addTask,
   clearCompleted,
   createTask,
+  newId,
   parseStoredTasks,
   removeTask,
   toggleTask,
@@ -84,5 +85,20 @@ describe("parseStoredTasks", () => {
 
   it("reports data with the wrong shape", () => {
     expect(parseStoredTasks(JSON.stringify([{ id: 1, title: "" }])).ok).toBe(false);
+  });
+});
+
+describe("review fixes (Codex, 8 Dec)", () => {
+  it("rejects stored data with duplicate task IDs (finding 6)", () => {
+    const dup = [make("same", "One"), make("same", "Two")];
+    expect(parseStoredTasks(JSON.stringify(dup)).ok).toBe(false);
+  });
+
+  it("creates IDs without crypto.randomUUID, e.g. on plain-HTTP previews (finding 5)", () => {
+    const noUuid = { getRandomValues: crypto.getRandomValues.bind(crypto) };
+    const a = newId(noUuid);
+    const b = newId(noUuid);
+    expect(a).toMatch(/^[0-9a-f]{32}$/);
+    expect(a).not.toBe(b);
   });
 });

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useId, useReducer, useState, type FormEvent } from "react";
+import { useEffect, useId, useReducer, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   PRIORITIES,
   TITLE_MAX,
   addTask,
   clearCompleted,
   createTask,
+  newId,
   parseStoredTasks,
   removeTask,
   toggleTask,
@@ -65,6 +67,7 @@ export function TaskApp() {
   const [query, setQuery] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const ids = { title: useId(), priority: useId(), error: useId(), search: useId() };
+  const titleRef = useRef<HTMLInputElement>(null);
 
   // localStorage only exists in the browser, so load after the first render.
   useEffect(() => {
@@ -79,27 +82,83 @@ export function TaskApp() {
     dispatch(parsed.ok ? { type: "loaded", tasks: parsed.tasks } : { type: "failed", message: parsed.error });
   }, []);
 
-  /** Apply a change, save it, and show a warning if the browser refuses to store it. */
-  function update(fn: (tasks: Task[]) => Task[]) {
-    if (state.status !== "ready") return;
-    const next = fn(state.tasks);
-    dispatch({ type: "loaded", tasks: next });
+  // Another tab changed the saved list: show its version so this tab doesn't overwrite it.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      const parsed = parseStoredTasks(event.key === null ? null : event.newValue);
+      if (parsed.ok) dispatch({ type: "loaded", tasks: parsed.tasks });
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  /**
+   * Apply a change to the latest saved list, save it, and show a warning if the browser refuses.
+   * Reading storage first means a change made in another tab is kept, not overwritten.
+   * Renders synchronously so callers can move focus to elements that now exist.
+   */
+  function update(fn: (tasks: Task[]) => Task[]): Task[] {
+    if (state.status !== "ready") return [];
+    let base = state.tasks;
+    if (saveError === null) {
+      try {
+        const latest = parseStoredTasks(window.localStorage.getItem(STORAGE_KEY));
+        if (latest.ok) base = latest.tasks;
+      } catch {
+        // Storage unreadable: fall back to what this tab has.
+      }
+    }
+    const next = fn(base);
+    flushSync(() => dispatch({ type: "loaded", tasks: next }));
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setSaveError(null);
     } catch {
       setSaveError("Changes could not be saved in this browser. They will be lost on refresh.");
     }
+    return next;
+  }
+
+  /**
+   * After a row disappears, keep keyboard focus nearby: the row now in the same position,
+   * the last row, or the new-task field when nothing is left.
+   */
+  function focusNear(next: Task[], index: number) {
+    const rows = visibleTasks(next, filter, query);
+    const target = rows[Math.min(index, rows.length - 1)];
+    const el = target ? document.getElementById(`task-${target.id}`) : titleRef.current;
+    el?.focus();
+  }
+
+  function handleToggle(task: Task, index: number) {
+    const next = update((t) => toggleTask(t, task.id));
+    if (!visibleTasks(next, filter, query).some((t) => t.id === task.id)) focusNear(next, index);
+  }
+
+  function handleDelete(task: Task, index: number) {
+    const next = update((t) => removeTask(t, task.id));
+    setAnnouncement(`Deleted “${task.title}”.`);
+    focusNear(next, index);
+  }
+
+  function handleClearCompleted(count: number) {
+    const next = update(clearCompleted);
+    setAnnouncement(`Cleared ${count} completed ${count === 1 ? "task" : "tasks"}.`);
+    focusNear(next, 0);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validateNewTask({ title, priority });
     if (!result.ok) {
-      setFormError(result.error);
+      // Render the error first so the field's description is in place when focus lands on it.
+      flushSync(() => setFormError(result.error));
+      titleRef.current?.focus();
       return;
     }
-    const task = createTask(result.value, crypto.randomUUID(), new Date());
+    const task = createTask(result.value, newId(), new Date());
     update((t) => addTask(t, task));
     setTitle("");
     setFormError(null);
@@ -108,7 +167,7 @@ export function TaskApp() {
 
   function addSamples() {
     const now = new Date();
-    const created = SAMPLE_TASKS.map((s) => createTask(s, crypto.randomUUID(), now));
+    const created = SAMPLE_TASKS.map((s) => createTask(s, newId(), now));
     update((t) => [...created, ...t]);
     setAnnouncement("Added 3 sample tasks.");
   }
@@ -116,8 +175,9 @@ export function TaskApp() {
   function resetStorage() {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
+      setSaveError(null);
     } catch {
-      // Storage is blocked; continue with an in-memory list.
+      setSaveError("The old saved data couldn’t be cleared. This fresh list is temporary and won’t be saved.");
     }
     dispatch({ type: "loaded", tasks: [] });
   }
@@ -129,7 +189,7 @@ export function TaskApp() {
           <div key={i} className="h-14 animate-pulse rounded-md bg-border/60" />
         ))}
       </div>
-   );
+    );
   }
 
   if (state.status === "error") {
@@ -145,7 +205,7 @@ export function TaskApp() {
           Start a fresh list
         </button>
       </div>
-   );
+    );
   }
 
   const shown = visibleTasks(state.tasks, filter, query);
@@ -162,7 +222,7 @@ export function TaskApp() {
         <p role="alert" className="rounded-md bg-warning-50 p-3 text-sm text-warning-700">
           {saveError}
         </p>
-     )}
+      )}
 
       <form onSubmit={handleSubmit} noValidate className="rounded-lg border border-border bg-surface p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -172,6 +232,7 @@ export function TaskApp() {
             </label>
             <input
               id={ids.title}
+              ref={titleRef}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -181,7 +242,7 @@ export function TaskApp() {
               aria-invalid={formError !== null}
               aria-describedby={formError ? ids.error : undefined}
               placeholder="e.g. Sketch the booking screen"
-              className="mt-1 h-11 w-full rounded-sm border border-border bg-surface px-3 text-base placeholder:text-ink-muted/80 aria-invalid:border-danger-600"
+              className="mt-1 h-11 w-full rounded-sm border border-border-strong bg-surface px-3 text-base placeholder:text-ink-muted aria-invalid:border-danger-600"
             />
           </div>
           <div>
@@ -192,7 +253,7 @@ export function TaskApp() {
               id={ids.priority}
               value={priority}
               onChange={(e) => setPriority(e.target.value as Priority)}
-              className="mt-1 h-11 w-full rounded-sm border border-border bg-surface px-3 text-base capitalize sm:w-32"
+              className="mt-1 h-11 w-full rounded-sm border border-border-strong bg-surface px-3 text-base capitalize sm:w-32"
             >
               {PRIORITIES.map((p) => (
                 <option key={p} value={p}>
@@ -212,7 +273,7 @@ export function TaskApp() {
           <p id={ids.error} className="mt-2 text-sm text-danger-600">
             {formError}
           </p>
-       )}
+        )}
       </form>
 
       {state.tasks.length === 0 ? (
@@ -244,10 +305,10 @@ export function TaskApp() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search tasks"
-                  className="h-10 w-full rounded-sm border border-border px-3 text-sm sm:w-48"
+                  className="h-10 w-full rounded-sm border border-border-strong px-3 placeholder:text-ink-muted text-sm sm:w-48"
                 />
               </div>
-              <div role="group" aria-label="Filter tasks" className="flex rounded-sm border border-border p-0.5">
+              <div role="group" aria-label="Filter tasks" className="flex rounded-sm border border-border-strong p-0.5">
                 {FILTERS.map((f) => (
                   <button
                     key={f.value}
@@ -267,13 +328,13 @@ export function TaskApp() {
             <p className="p-6 text-center text-sm text-ink-muted">No tasks match this filter.</p>
           ) : (
             <ul className="divide-y divide-border">
-              {shown.map((task) => (
+              {shown.map((task, index) => (
                 <li key={task.id} className="flex items-center gap-3 px-4 py-3">
                   <input
                     id={`task-${task.id}`}
                     type="checkbox"
                     checked={task.done}
-                    onChange={() => update((t) => toggleTask(t, task.id))}
+                    onChange={() => handleToggle(task, index)}
                     className="size-5 shrink-0 accent-brand-600"
                   />
                   <label
@@ -287,10 +348,7 @@ export function TaskApp() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      update((t) => removeTask(t, task.id));
-                      setAnnouncement(`Deleted “${task.title}”.`);
-                    }}
+                    onClick={() => handleDelete(task, index)}
                     aria-label={`Delete “${task.title}”`}
                     className="grid size-9 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-danger-50 hover:text-danger-600"
                   >
@@ -301,24 +359,21 @@ export function TaskApp() {
                 </li>
               ))}
             </ul>
-         )}
+          )}
 
           {doneCount > 0 && (
             <div className="border-t border-border p-3 text-right">
               <button
                 type="button"
-                onClick={() => {
-                  update(clearCompleted);
-                  setAnnouncement(`Cleared ${doneCount} completed ${doneCount === 1 ? "task" : "tasks"}.`);
-                }}
+                onClick={() => handleClearCompleted(doneCount)}
                 className="rounded-sm px-3 py-2 text-sm text-ink-muted hover:bg-canvas hover:text-ink"
               >
                 Clear completed ({doneCount})
               </button>
             </div>
-         )}
+          )}
         </section>
-     )}
+      )}
     </div>
- );
+  );
 }

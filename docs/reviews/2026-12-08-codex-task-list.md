@@ -18,6 +18,21 @@
 | 6 | Medium | Focus lost when a row disappears (filter, delete, clear) | Yes | Medium | Move focus to the next row, or a stable control |
 | 7 | Low | Failed storage reset is not reported | Yes | Low | Show a warning |
 
+## Resolution (8 Dec 2026)
+
+All 7 findings fixed on `feat/task-list`. Each has a regression test. All 12 new tests failed
+against the pre-fix code and pass after the fix.
+
+| # | Fix | Regression test |
+|---|---|---|
+| 1 | `update()` re-reads the latest saved list before applying a change; a `storage` listener shows other tabs' changes | `TaskApp.test.tsx`: "keeps a task added in another tab…", "shows changes from another tab…"; manual two-tab check in browser |
+| 2 | New `border-strong` token #767f8e (4.0:1 on white, 3.8:1 on canvas) on inputs, select, search and filter; placeholder at full `ink-muted` (6.2:1) | `src/app/tokens.test.ts` checks every text and border token pair |
+| 3 | Empty submit renders the error, then focuses the title field (error linked by `aria-describedby`) | "moves focus to the title field and describes the error…" |
+| 4 | `focusNear()` moves focus to the row now in the same position, else the last row, else the title field | three focus tests: Active-filter toggle, delete, clear completed |
+| 5 | `newId()` falls back to `crypto.getRandomValues` when `randomUUID` is missing | unit test plus component test with `randomUUID` removed |
+| 6 | Stored-list schema rejects duplicate IDs, which shows the existing load-error state | "rejects stored data with duplicate task IDs" |
+| 7 | A failed reset shows "This fresh list is temporary and won't be saved." | "warns when broken saved data cannot be cleared" |
+
 ## Raw Codex output
 ## Critical
 
