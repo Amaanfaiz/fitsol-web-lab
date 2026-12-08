@@ -26,4 +26,8 @@ npm test
 - `AGENTS.md` (shared agent rules) and `CLAUDE.md` (imports AGENTS.md)
 
 ## Status
-Task-list lab built (add, complete, delete, filter, search; saved in localStorage) with 41 tests. Booking features are not built yet.
+- Task-list lab at `/tasks` (add, complete, delete, filter, search; saved in localStorage).
+- Booking dashboard: `/` (overview), `/services`, `/bookings`, `/bookings/new`, plus
+  `GET /api/services`, `GET /api/slots`, `GET|POST /api/bookings`. Data is synthetic and held in
+  memory (resets on restart) until the Prisma database lands.
+- 97 tests.

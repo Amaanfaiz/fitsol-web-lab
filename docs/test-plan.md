@@ -30,3 +30,22 @@ Never mark a test passed without running it. Record skipped tests and why.
 
 **Known limitation:** two tabs saving at the same instant can still overwrite each other
 (localStorage has no locking). Accepted for this lab; see `docs/reviews/2026-12-08-codex-task-list.md`.
+
+## Booking dashboard (9 Dec)
+
+| ID | Requirement | Preconditions | Steps | Expected | Actual | Pass/Fail | Evidence | Defect |
+|----|-------------|---------------|-------|----------|--------|-----------|----------|--------|
+| BD-01 | Booking input validated (name, email, service, date, time, notes) | none | `bookingInputSchema` with good and bad values | errors per field | as expected | Pass | `src/lib/booking.test.ts` | |
+| BD-02 | Past dates, Sundays and dates over 60 days ahead rejected | today = 8 Dec | validate those dates | rejected with message | as expected | Pass | unit test | |
+| BD-03 | Double booking blocked on the server | 9 Dec 14:00 taken | POST same slot | 409, slot not offered | as expected | Pass | store + route tests; mutation check | |
+| BD-04 | Cancelled booking frees its slot | cancelled booking seeded | list times | slot offered | as expected | Pass | store test | |
+| BD-05 | API rejects bad JSON, invalid input, unknown service | none | POST each | 400 / 400 / 404 | as expected | Pass | route tests; manual curl, 9 Dec | |
+| BD-06 | Search and filter services and bookings | seed data | type, pick filter | correct subset and live count | as expected | Pass | `browsers.test.tsx` | |
+| BD-07 | Empty and no-match states | no matches | search nonsense | empty card with "Clear filters" | as expected | Pass | component test | |
+| BD-08 | Form: empty submit focuses first invalid field | none | submit | 4 errors, focus on Full name | as expected | Pass | component test; browser, 9 Dec | |
+| BD-09 | Form: successful booking | valid input | submit | confirmation, heading focused, booking listed | as expected | Pass | component test; browser, 9 Dec | |
+| BD-10 | Form: slot taken / server / network errors | stubbed fetch | submit | time error and refresh / alert | as expected | Pass | component tests | |
+| BD-11 | Navigation shows the current page | each route | load | `aria-current="page"` on one link | as expected | Pass | `AppHeader.test.tsx` | |
+| BD-12 | Mobile menu opens and closes after navigating | 375px | open, pick Services | menu hidden, Services current | as expected | Pass | browser, 9 Dec | |
+| BD-13 | Responsive 375/768/1440 | browser | resize, all 5 routes | no horizontal overflow | as expected | Pass | scrollWidth check, 9 Dec | |
+| BD-14 | Screen reader pass | NVDA/Narrator | browse, book | announced correctly | not run | Skipped | needs manual check by trainee | |

@@ -21,3 +21,16 @@
 - First CI run failed at typecheck: `LayoutProps` not found. It is generated into `.next/` by
   Next.js, so it existed locally but not on a clean CI checkout. Fix: `next typegen && tsc --noEmit`
   (from the Next.js CLI docs). Lesson: reproduce CI on a clean clone, not in a working folder.
+
+## Wed 9 Dec 2026
+- Built the booking dashboard: dashboard, services, bookings and new-booking pages, three API
+  routes, an in-memory store with synthetic data (to be replaced by Prisma on Thursday).
+- Concepts learned: Cache Components (`cacheComponents: true`) means request-time data must sit
+  inside `<Suspense>` and call `connection()`; `searchParams` is a Promise; `useSearchParams` in a
+  client component blocks prerendering, so read params on the server and pass them as props.
+- Validation runs twice: Zod in the form for fast feedback, and the same schema on the server,
+  which is the one that counts. The slot-clash check lives only on the server.
+- Problem hit: deriving "times loading" without calling setState inside an effect (lint rule).
+  Fix: store the key of the last loaded request and compare it with the current key.
+- Problem hit: a date test expected "Wed 9 Dec 2026" but `Intl` gives "Wed, 9 Dec 2026". Lesson:
+  check real formatter output before writing the expectation.

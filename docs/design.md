@@ -44,6 +44,23 @@ segmented filter (`aria-pressed`), priority badge, icon button with accessible n
 | Save error | warning banner when the browser refuses storage |
 | Success | screen-reader announcement (“Added …”) via `aria-live` |
 
+## Components (booking dashboard, 9 Dec)
+App header with `aria-current` on the active link and a mobile menu (`aria-expanded`), page
+header, stat cards in a `<dl>`, service cards, status badge (text + colour, never colour alone),
+booking cards on mobile that become a table from 768px, booking form with time-slot select,
+confirmation panel.
+
+| Booking state | How it appears |
+|---------------|----------------|
+| Loading | `loading` skeletons inside `<Suspense>` while server data streams in |
+| Empty | dashed card with a next action ("Create a booking", "Clear filters") |
+| Error | `error.tsx` alert card with "Try again" (calls `retry`) and the error digest |
+| Not found | `not-found.tsx` with a link back to the dashboard |
+| Slots loading / failed | "Loading times…" disabled select; hint with "Try again" |
+| Slot taken (409) | time cleared, message on the time field, slots refreshed |
+| Validation error | per-field messages, focus moved to the first invalid field |
+| Success | confirmation panel; its heading receives focus |
+
 ## Three design choices
 1. **Teal brand colour, darkened to 600** so white button text passes AA, rather than the brighter
    500 which fails.
@@ -54,3 +71,8 @@ segmented filter (`aria-pressed`), priority badge, icon button with accessible n
 ## Responsive checks (8 Dec)
 Checked at 375, 768 and 1440 px in the browser: no horizontal overflow (scrollWidth = 375 at
 mobile), text wraps in long task names, no clipped controls.
+
+## Responsive checks (9 Dec, booking dashboard)
+Checked `/`, `/services`, `/bookings`, `/bookings/new` and `/tasks` at 375, 768 and 1440 px:
+scrollWidth equals the viewport width on every page. Under 768px the nav collapses into a menu
+that closes after navigating; bookings show as cards under 768px and a table from 768px.
