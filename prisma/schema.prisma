@@ -1,0 +1,70 @@
+// FITSOL Web Lab database. Synthetic data only.
+// Tables use snake_case in Postgres; the generated client uses camelCase.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // Partial unique index on bookings (see Booking). Preview in Prisma 7.10.
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  completed
+  cancelled
+
+  @@map("booking_status")
+}
+
+model Customer {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @db.VarChar(80)
+  /// Stored lower-case by the app, so it is unique regardless of case.
+  email     String    @unique @db.VarChar(254)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  bookings  Booking[]
+
+  @@map("customers")
+}
+
+model Service {
+  id          String    @id @db.VarChar(40)
+  name        String    @db.VarChar(80)
+  description String    @db.VarChar(300)
+  /// "IT support" | "Consulting" | "Security" (checked by the app).
+  category    String    @db.VarChar(40)
+  durationMin Int       @map("duration_min")
+  /// Price in pence. Money is never stored as a float.
+  pricePence  Int       @map("price_pence")
+  bookings    Booking[]
+
+  @@map("services")
+}
+
+model Booking {
+  id         String        @id @db.VarChar(40)
+  customerId String        @map("customer_id") @db.Uuid
+  serviceId  String        @map("service_id") @db.VarChar(40)
+  /// Business-local date (Europe/London).
+  date       DateTime      @db.Date
+  /// Slot start, "HH:MM", business-local.
+  time       String        @db.Char(5)
+  status     BookingStatus @default(pending)
+  notes      String        @default("") @db.VarChar(500)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  /// One active booking per service, date and time. Cancelled bookings don't hold the slot.
+  /// This is the database's own guard against double booking, even if two requests race.
+  @@unique([serviceId, date, time], map: "bookings_active_slot_key", where: raw("status <> 'cancelled'"))
+  @@index([date, time])
+  @@index([customerId])
+  @@map("bookings")
+}

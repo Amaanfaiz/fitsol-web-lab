@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
-import { resetStore } from "@/server/booking-store";
+import { TEST_TODAY, resetDatabase } from "../../../../test/db";
+import { db } from "@/server/db";
 import { GET as getSlots } from "../slots/route";
 import { GET, MAX_BODY_BYTES, POST } from "./route";
 
@@ -22,11 +23,12 @@ const post = (body: unknown) =>
     }),
   );
 
-beforeEach(() => {
-  vi.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), toFake: ["Date"] });
-  resetStore();
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date(`${TEST_TODAY}T12:00:00Z`), toFake: ["Date"] });
+  await resetDatabase();
 });
 afterEach(() => vi.useRealTimers());
+afterAll(() => db().$disconnect());
 
 describe("POST /api/bookings", () => {
   it("returns 201 with the new booking", async () => {

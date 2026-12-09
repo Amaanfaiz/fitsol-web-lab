@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // connection() needs a real Next.js request; in unit tests it does nothing.
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
-import { availableTimes, createBooking, getToday, listBookings, resetStore } from "./booking-store";
+import { TEST_TODAY, resetDatabase } from "../../test/db";
+import { availableTimes, createBooking, getToday, listBookings } from "./booking-store";
+import { db } from "./db";
 
 const valid = {
   customerName: "Jordan Test",
@@ -14,11 +16,13 @@ const valid = {
   notes: "",
 };
 
-beforeEach(() => {
-  vi.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), toFake: ["Date"] });
-  resetStore();
+// Real Postgres (the _test database), re-seeded before every test. Now = 12:00 London on TEST_TODAY.
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date(`${TEST_TODAY}T12:00:00Z`), toFake: ["Date"] });
+  await resetDatabase();
 });
 afterEach(() => vi.useRealTimers());
+afterAll(() => db().$disconnect());
 
 describe("booking store", () => {
   it("knows today in the business time zone", async () => {
@@ -100,5 +104,48 @@ describe("booking store", () => {
       expect(r.booking.status).toBe("pending");
       expect(r.booking.id).not.toBe("hacked");
     }
+  });
+
+  // Database guards (Postgres + Prisma, 9 Dec)
+  it("lets only one of two simultaneous requests take a slot", async () => {
+    const results = await Promise.all([
+      createBooking({ ...valid, customerEmail: "first@example.com" }),
+      createBooking({ ...valid, customerEmail: "second@example.com" }),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, code: "slot_taken" }]);
+    const active = await db().booking.count({
+      where: { serviceId: valid.serviceId, time: valid.time, status: { not: "cancelled" } },
+    });
+    expect(active).toBe(1);
+  });
+
+  it("blocks a duplicate active slot in the database itself, but not over a cancelled one", async () => {
+    const existing = await db().booking.findUniqueOrThrow({ where: { id: "bk-1002" } }); // active
+    await expect(
+      db().booking.create({
+        data: { id: "bk-dup", customerId: existing.customerId, serviceId: existing.serviceId, date: existing.date, time: existing.time },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+
+    const cancelled = await db().booking.findUniqueOrThrow({ where: { id: "bk-1006" } });
+    await db().booking.create({
+      data: { id: "bk-rebook", customerId: cancelled.customerId, serviceId: cancelled.serviceId, date: cancelled.date, time: cancelled.time },
+    });
+  });
+
+  it("reuses the customer for the same email and keeps the latest name", async () => {
+    await createBooking({ ...valid, customerName: "Jordan T", customerEmail: "Jordan@Example.com" });
+    await createBooking({ ...valid, time: "16:00", customerName: "Jordan Test" });
+    const customers = await db().customer.findMany({ where: { email: "jordan@example.com" } });
+    expect(customers).toHaveLength(1);
+    expect(customers[0].name).toBe("Jordan Test");
+  });
+
+  it("returns bookings with customer details and plain date strings", async () => {
+    const r = await createBooking({ ...valid, notes: "  Bring charger  " });
+    expect(r.ok).toBe(true);
+    const found = (await listBookings()).find((b) => r.ok && b.id === r.booking.id);
+    expect(found).toMatchObject({ customerName: "Jordan Test", customerEmail: "jordan@example.com", date: "2026-12-09", time: "15:00", notes: "Bring charger" });
   });
 });
