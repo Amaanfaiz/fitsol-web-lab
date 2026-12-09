@@ -31,8 +31,12 @@ const SEED_BOOKINGS: SeedBooking[] = [
   { id: "bk-1006", serviceId: "svc-app", name: "Daniel Price", openDays: 5, time: "15:00", status: "cancelled" },
 ];
 
-/** The date `n` opening days away from `today`, skipping Sundays. */
+/**
+ * The date `n` opening days away from `today`, skipping Sundays.
+ * `n = 0` is today, or the next opening day if today is a Sunday (we're closed).
+ */
 export function openDaysFrom(today: string, n: number): string {
+  if (n === 0) return weekday(today) === 0 ? addDays(today, 1) : today;
   let date = today;
   const step = n < 0 ? -1 : 1;
   for (let left = Math.abs(n); left > 0; ) {

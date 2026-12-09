@@ -3,6 +3,14 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 // connection() needs a real Next.js request; in unit tests it does nothing.
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
+// Lets a test force a booking-ID collision; otherwise the real randomUUID.
+vi.mock("node:crypto", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:crypto")>();
+  return { ...actual, randomUUID: vi.fn(actual.randomUUID) };
+});
+
+import { randomUUID } from "node:crypto";
+import { openDaysFrom, seedDatabase } from "../../prisma/seed-data";
 import { TEST_TODAY, resetDatabase } from "../../test/db";
 import { availableTimes, createBooking, getToday, listBookings } from "./booking-store";
 import { db } from "./db";
@@ -147,5 +155,46 @@ describe("booking store", () => {
     expect(r.ok).toBe(true);
     const found = (await listBookings()).find((b) => r.ok && b.id === r.booking.id);
     expect(found).toMatchObject({ customerName: "Jordan Test", customerEmail: "jordan@example.com", date: "2026-12-09", time: "15:00", notes: "Bring charger" });
+  });
+
+  // Codex review (9 Dec, database) #5: only the slot index means "slot taken".
+  it("retries with a new ID when a generated booking ID collides", async () => {
+    const fixed = "00000000-aaaa-bbbb-cccc-000000000000" as `${string}-${string}-${string}-${string}-${string}`;
+    vi.mocked(randomUUID).mockReturnValueOnce(fixed).mockReturnValueOnce(fixed);
+    const first = await createBooking(valid);
+    const second = await createBooking({ ...valid, time: "16:00" }); // same ID first, then a fresh one
+    expect(first.ok && second.ok).toBe(true);
+    if (first.ok && second.ok) expect(second.booking.id).not.toBe(first.booking.id);
+  });
+
+  // Codex review (9 Dec, database) #4: a service deleted mid-request is a 404, not a 500.
+  it("reports unknown_service if the service disappears before the insert", async () => {
+    await db().service.create({
+      data: { id: "svc-temp", name: "Temp", description: "Temp", category: "IT support", durationMin: 30, pricePence: 100 },
+    });
+    const client = db();
+    const original = client.$transaction.bind(client);
+    const spy = vi.spyOn(client, "$transaction").mockImplementationOnce((async (...args: Parameters<typeof original>) => {
+      await client.service.delete({ where: { id: "svc-temp" } });
+      return original(...args);
+    }) as typeof client.$transaction);
+    expect(await createBooking({ ...valid, serviceId: "svc-temp" })).toEqual({ ok: false, code: "unknown_service" });
+    spy.mockRestore();
+  });
+
+  // Codex review (9 Dec, database) #2: Postgres can't store NUL, so it's a field error, not a crash.
+  it("rejects a NUL character as a field error", async () => {
+    const r = await createBooking({ ...valid, notes: "a\u0000b" });
+    expect(r).toMatchObject({ ok: false, code: "invalid", errors: { notes: expect.any(String) } });
+  });
+});
+
+// Codex review (9 Dec, database) #6
+describe("seed data", () => {
+  it("never puts a booking on a Sunday, even when seeded on a Sunday", async () => {
+    expect(openDaysFrom("2026-12-13", 0)).toBe("2026-12-14");
+    await seedDatabase(db(), "2026-12-13"); // a Sunday
+    const dates = (await db().booking.findMany({ select: { date: true } })).map((b) => b.date.getUTCDay());
+    expect(dates).not.toContain(0);
   });
 });

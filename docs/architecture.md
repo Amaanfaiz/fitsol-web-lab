@@ -108,3 +108,14 @@ Invalid input returns `400 { "error": "Some fields need attention.", "errors": {
 | Staging | not set up yet: needs manager approval (see `roadmap.md` §7) | |
 
 Secrets live only in `.env.local` (git-ignored); `.env.example` documents the variable names.
+
+**Destructive commands are guarded** (`prisma/db-guard.ts`): the test setup, every test reset,
+`db:seed` and `db:reset` refuse to run unless the URL points at a local host (`localhost`,
+`127.0.0.1`, `::1`) and the exact database meant for them (`fitsol_web_lab_test` for tests,
+`fitsol_web_lab` for seed and reset). A shared or hosted database can never be wiped by them.
+
+| Database error | Constraint | API result |
+|----------------|------------|------------|
+| slot already held | `bookings_active_slot_key` | 409 slot taken |
+| service deleted mid-request | `bookings_service_id_fkey` | 404 unknown service |
+| generated ID collided | `bookings_pkey` | retried with a new ID (up to 3 times) |

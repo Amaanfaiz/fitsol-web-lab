@@ -71,4 +71,10 @@ and in CI), re-seeded before every test with `today` pinned to 8 Dec.
 | DB-07 | All earlier store/API behaviour unchanged on Postgres | seed | BD-03…BD-05, BD-15, BD-18 tests | same results | as expected | Pass | 25 existing tests, now on Postgres | |
 | DB-08 | End-to-end booking persists | dev DB seeded | book via the form | confirmation; row in `bookings` with new customer; repeat → 409 | as expected | Pass | browser + `psql`, 9 Dec | |
 | DB-09 | Secrets kept out of git | none | `git check-ignore .env.local`; review diff | ignored; only placeholders committed | as expected | Pass | 9 Dec | |
+| DB-10 | Destructive commands only touch the local database they're meant for | URL with remote host / wrong name | `npm test` setup, `db:seed`, `db:reset` | refused, password not printed | as expected | Pass | `db-guard.test.ts`; live check, 9 Dec | Codex DB #1 |
+| DB-11 | NUL character gives a field error, not 500 | none | POST name with NUL; store notes with NUL | 400 / invalid with field | as expected | Pass | route + store tests | Codex DB #2 |
+| DB-12 | Service deleted mid-request → unknown_service (404) | temp service | delete between check and insert | unknown_service | as expected | Pass | store test | Codex DB #4 |
+| DB-13 | Booking-ID collision retries instead of 409 | forced same UUID | create twice | both succeed, different IDs | as expected | Pass | store test | Codex DB #5 |
+| DB-14 | Seeding on a Sunday puts no booking on Sunday | today = Sun 13 Dec | seed | no Sunday dates | as expected | Pass | store test | Codex DB #6 |
+| DB-15 | `db:reset` leaves a seeded, usable database | local dev DB | `npm run db:reset` | migrations re-applied, demo data loaded | not run | Skipped | Prisma blocks AI agents from reset; trainee to run | Codex DB #3 |
 
