@@ -15,6 +15,7 @@ npm run dev                  # http://localhost:3000
 ```
 Other database commands: `npm run db:down` (stop), `npm run db:studio` (browse the data),
 `npm run db:reset` (drop, re-migrate and re-seed the dev database).
+Seed, reset and the tests only ever run against a local database (see `docs/architecture.md`).
 
 ## Checks
 ```
@@ -37,4 +38,4 @@ npm test          # needs the database container running (uses the separate _tes
 - Booking dashboard: `/` (overview), `/services`, `/bookings`, `/bookings/new`, plus
   `GET /api/services`, `GET /api/slots`, `GET|POST /api/bookings`. Data is synthetic and held in
   PostgreSQL via Prisma; the database itself blocks double bookings.
-- 111 tests (29 of them against a real Postgres test database).
+- 121 tests (34 of them against a real Postgres test database).

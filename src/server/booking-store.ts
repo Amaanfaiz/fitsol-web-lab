@@ -105,10 +105,22 @@ export type CreateBookingResult =
   | { ok: false; code: "slot_taken" }
   | { ok: false; code: "unknown_service" };
 
-/** Postgres refused a duplicate on the active-slot unique index. */
-function isSlotClash(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+/**
+ * The name of the constraint Postgres refused, from Prisma's driver-adapter error, e.g.
+ * "bookings_active_slot_key", "bookings_pkey" or "bookings_service_id_fkey".
+ */
+function violatedConstraint(error: unknown): string | undefined {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return undefined;
+  const meta = error.meta as { driverAdapterError?: { cause?: { constraint?: { index?: string } } } } | undefined;
+  return meta?.driverAdapterError?.cause?.constraint?.index;
 }
+
+const SLOT_INDEX = "bookings_active_slot_key";
+const BOOKING_PK = "bookings_pkey";
+const SERVICE_FK = "bookings_service_id_fkey";
+const MAX_ID_ATTEMPTS = 3;
+
+const newBookingId = () => `bk-${randomUUID().replaceAll("-", "").slice(0, 12)}`;
 
 /**
  * Validate and create a booking. All rules are enforced here, on the server, whatever the UI did.
@@ -125,30 +137,37 @@ export async function createBooking(input: unknown): Promise<CreateBookingResult
   const service = await db().service.findUnique({ where: { id: data.serviceId }, select: { id: true } });
   if (!service) return { ok: false, code: "unknown_service" };
 
-  try {
-    const row = await db().$transaction(async (tx) => {
-      // One customer per email; the latest name given is kept.
-      const customer = await tx.customer.upsert({
-        where: { email: data.customerEmail },
-        update: { name: data.customerName },
-        create: { name: data.customerName, email: data.customerEmail },
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const row = await db().$transaction(async (tx) => {
+        // One customer per email; the latest name given is kept.
+        const customer = await tx.customer.upsert({
+          where: { email: data.customerEmail },
+          update: { name: data.customerName },
+          create: { name: data.customerName, email: data.customerEmail },
+        });
+        return tx.booking.create({
+          data: {
+            id: newBookingId(),
+            customerId: customer.id,
+            serviceId: data.serviceId,
+            date: toDbDate(data.date),
+            time: data.time,
+            notes: data.notes,
+            status: "pending",
+          },
+          include: bookingInclude,
+        });
       });
-      return tx.booking.create({
-        data: {
-          id: `bk-${randomUUID().replaceAll("-", "").slice(0, 12)}`,
-          customerId: customer.id,
-          serviceId: data.serviceId,
-          date: toDbDate(data.date),
-          time: data.time,
-          notes: data.notes,
-          status: "pending",
-        },
-        include: bookingInclude,
-      });
-    });
-    return { ok: true, booking: toBooking(row) };
-  } catch (error) {
-    if (isSlotClash(error)) return { ok: false, code: "slot_taken" };
-    throw error;
+      return { ok: true, booking: toBooking(row) };
+    } catch (error) {
+      const constraint = violatedConstraint(error);
+      if (constraint === SLOT_INDEX) return { ok: false, code: "slot_taken" };
+      // The service was deleted between the check above and the insert.
+      if (constraint === SERVICE_FK) return { ok: false, code: "unknown_service" };
+      // A random ID collided (very unlikely): try again with a new one.
+      if (constraint === BOOKING_PK && attempt < MAX_ID_ATTEMPTS) continue;
+      throw error;
+    }
   }
 }

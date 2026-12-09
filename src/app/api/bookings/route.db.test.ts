@@ -73,6 +73,12 @@ describe("POST /api/bookings", () => {
     expect(res.status).toBe(413);
   });
 
+  it("returns 400 with a field error (not 500) for a NUL character", async () => {
+    const res = await post({ ...valid, customerName: "Jordan NULCHAR Test" .replace("NULCHAR", String.fromCharCode(0)) });
+    expect(res.status).toBe(400);
+    expect((await res.json()).errors).toHaveProperty("customerName");
+  });
+
   it("returns 400 for a booking earlier today", async () => {
     const res = await post({ ...valid, date: "2026-12-08", time: "09:00" });
     expect(res.status).toBe(400);
