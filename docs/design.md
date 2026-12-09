@@ -76,3 +76,4 @@ mobile), text wraps in long task names, no clipped controls.
 Checked `/`, `/services`, `/bookings`, `/bookings/new` and `/tasks` at 375, 768 and 1440 px:
 scrollWidth equals the viewport width on every page. Under 768px the nav collapses into a menu
 that closes after navigating; bookings show as cards under 768px and a table from 768px.
+Screenshots (9 Dec, production build): [`docs/screenshots/`](screenshots/README.md).
