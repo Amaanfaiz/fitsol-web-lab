@@ -1,4 +1,4 @@
-# FITSOL Web Lab
+﻿# FITSOL Web Lab
 
 Week 1 training lab for the FITSOL Engineering Academy: a responsive service-booking prototype
 built with Next.js, TypeScript and Tailwind CSS. Synthetic data only.
@@ -20,6 +20,7 @@ npm test
 
 ## Docs
 - `docs/roadmap.md`: the full 90-day plan (phases, repos, gates, approvals needed)
+- `docs/daily-log/`: detailed log, one file per day (template in `_template.md`)
 - `setup.md`: tool versions and verification evidence
 - `docs/brief.md`, `docs/architecture.md`, `docs/design.md`, `docs/test-plan.md`,
   `docs/release.md`, `docs/learning-log.md`
