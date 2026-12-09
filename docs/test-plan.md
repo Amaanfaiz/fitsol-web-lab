@@ -54,3 +54,27 @@ Never mark a test passed without running it. Record skipped tests and why.
 | BD-18 | Oversized request refused | none | POST > 8 KB, with and without content-length | 413 | as expected | Pass | route test; live check | Codex #4 |
 | BD-19 | Mobile menu closes on current-page link | menu open on /services | choose Services | menu hidden | as expected | Pass | component test | Codex #5 |
 | BD-14 | Screen reader pass | NVDA/Narrator | browse, book | announced correctly | not run | Skipped | needs manual check by trainee | |
+
+## Database: Postgres + Prisma (9 Dec, Thursday task started early)
+
+Automated tests in `*.db.test.ts` run against the real `fitsol_web_lab_test` database (locally
+and in CI), re-seeded before every test with `today` pinned to 8 Dec.
+
+| ID | Requirement | Preconditions | Steps | Expected | Actual | Pass/Fail | Evidence | Defect |
+|----|-------------|---------------|-------|----------|--------|-----------|----------|--------|
+| DB-01 | Schema migrates cleanly on an empty database | empty `_test` DB | `prisma migrate deploy` | 3 tables, enum, indexes, FKs | as expected | Pass | test global setup; CI | |
+| DB-02 | Only one of two simultaneous requests gets a slot | seed | 2 `createBooking` at once | one 201-equivalent, one slot_taken; 1 row | as expected | Pass | store test; fails with the index dropped | |
+| DB-03 | Database blocks a duplicate active slot directly | seed | insert duplicate via Prisma | P2002 unique violation | as expected | Pass | store test; fails with the index dropped | |
+| DB-04 | Cancelled booking doesn't hold the slot in the DB | cancelled seed booking | insert same slot | accepted | as expected | Pass | store test | |
+| DB-05 | One customer per email, case-insensitive, latest name kept | none | book twice, mixed-case email | 1 customer, latest name | as expected | Pass | store test | |
+| DB-06 | Reads map rows to app types (plain dates, trimmed notes, customer details) | none | create then list | matching values | as expected | Pass | store test | |
+| DB-07 | All earlier store/API behaviour unchanged on Postgres | seed | BD-03…BD-05, BD-15, BD-18 tests | same results | as expected | Pass | 25 existing tests, now on Postgres | |
+| DB-08 | End-to-end booking persists | dev DB seeded | book via the form | confirmation; row in `bookings` with new customer; repeat → 409 | as expected | Pass | browser + `psql`, 9 Dec | |
+| DB-09 | Secrets kept out of git | none | `git check-ignore .env.local`; review diff | ignored; only placeholders committed | as expected | Pass | 9 Dec | |
+| DB-10 | Destructive commands only touch the local database they're meant for | URL with remote host / wrong name | `npm test` setup, `db:seed`, `db:reset` | refused, password not printed | as expected | Pass | `db-guard.test.ts`; live check, 9 Dec | Codex DB #1 |
+| DB-11 | NUL character gives a field error, not 500 | none | POST name with NUL; store notes with NUL | 400 / invalid with field | as expected | Pass | route + store tests | Codex DB #2 |
+| DB-12 | Service deleted mid-request → unknown_service (404) | temp service | delete between check and insert | unknown_service | as expected | Pass | store test | Codex DB #4 |
+| DB-13 | Booking-ID collision retries instead of 409 | forced same UUID | create twice | both succeed, different IDs | as expected | Pass | store test | Codex DB #5 |
+| DB-14 | Seeding on a Sunday puts no booking on Sunday | today = Sun 13 Dec | seed | no Sunday dates | as expected | Pass | store test | Codex DB #6 |
+| DB-15 | `db:reset` leaves a seeded, usable database | local dev DB | `npm run db:reset` | migrations re-applied, demo data loaded | not run | Skipped | Prisma blocks AI agents from reset; trainee to run | Codex DB #3 |
+
