@@ -26,18 +26,25 @@ prototype that grows into Project 1, FITSOL Service Booking. Specs live in `docs
 
 ## Stack
 TypeScript, Next.js (App Router, `src/` dir), React, Tailwind CSS, Zod, Vitest 4 + React Testing
-Library (jsdom). Planned: shadcn/ui, PostgreSQL, Prisma, Playwright.
+Library (jsdom), PostgreSQL 18 (Docker) + Prisma 7. Planned: shadcn/ui, Playwright.
 
 ## Commands
 - `npm run dev`: dev server on http://localhost:3000
 - `npm run lint`: ESLint
 - `npm run typecheck`: `next typegen && tsc --noEmit` (generates route types like `LayoutProps` first)
 - `npm run build`: production build
-- `npm test`: Vitest unit and component tests (Playwright still to be added)
+- `npm test`: Vitest. `unit` project (jsdom) plus `db` project (`*.db.test.ts`, real Postgres,
+  `TEST_DATABASE_URL`, run one file at a time). Needs `npm run db:up` first. Playwright still to be added
+- `npm run db:up` / `db:down`: start/stop local Postgres (`compose.yaml`, reads `.env.local`)
+- `npx prisma migrate dev --name <change>`: change the schema; commit the migration folder
+- `npm run db:seed`: load synthetic demo data (wipes booking data in the dev database)
+
+Database rules: all access goes through `src/server/booking-store.ts`. Never edit an applied
+migration; add a new one. Never point tests or `db:reset` at anything but a local database.
 
 Run lint, typecheck and build before saying a change is done, and report their real output.
-CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, typecheck, test and build on every PR and on
-pushes to master; any failure fails the check.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, typecheck, test (with a Postgres service
+container) and build on every PR and on pushes to master; any failure fails the check.
 
 ## Coding style
 - Strict TypeScript; no `any` without a comment explaining why.

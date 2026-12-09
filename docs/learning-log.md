@@ -39,3 +39,20 @@
   otherwise the UI offers slots the server then rejects. Fixed all 5 with tests that fail on the
   old code. Also new: reading a request body with a byte limit (413), and moving focus only once
   a control is enabled again.
+
+## Wed 9 Dec 2026
+- Saved responsive screenshots; set up the detailed daily log (`docs/daily-log/`).
+- Started Thursday's task early: Postgres 18 in Docker, Prisma 7 schema with customers,
+  services and bookings, seed data, and the store moved from memory to the database.
+- Concept: a **partial unique index** (`... WHERE status <> 'cancelled'`) makes the database
+  refuse a second active booking for the same slot. An app-level "check then insert" can't stop
+  two requests that arrive together; the database can. Proved it by dropping the index: the
+  race test failed.
+- Concept: **migrations** are the history of the schema. Change `schema.prisma`, run
+  `prisma migrate dev`, commit the folder; never edit one that has been applied.
+- Problem hit: `npm audit` flagged a ReDoS in `effect` (used by the Prisma CLI's config loader).
+  Fix: `overrides` to the patched 3.22.6; Prisma still works.
+- Problem hit: `prisma init` installs AI "skills" files into the folder it runs in. Ran it in a
+  scratch folder only, to copy the templates.
+- Concepts to explain without AI: _fill in_
+

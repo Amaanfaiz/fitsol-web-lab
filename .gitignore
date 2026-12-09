@@ -45,3 +45,6 @@ next-env.d.ts
 
 # personal daily-log notes, never committed
 docs/daily-log/private/
+
+# Prisma client, generated on npm install (postinstall)
+/src/generated/

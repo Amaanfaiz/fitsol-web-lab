@@ -1,0 +1,25 @@
+# Local PostgreSQL sandbox for development and tests. Synthetic data only.
+# Start: npm run db:up   Stop: npm run db:down   (reads POSTGRES_PASSWORD from .env.local)
+services:
+  db:
+    image: postgres:18.7-alpine
+    container_name: fitsol-web-lab-db
+    environment:
+      POSTGRES_USER: fitsol
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.local (see .env.example)}
+      POSTGRES_DB: fitsol_web_lab
+    ports:
+      # Bound to this machine only, never the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Runs once, on first start: creates the separate test database.
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitsol -d fitsol_web_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
