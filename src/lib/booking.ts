@@ -96,6 +96,10 @@ export function isFutureSlot(date: string, time: string, now: { date: string; ti
   return date !== now.date || time > now.time;
 }
 
+/** PostgreSQL text columns can't store the NUL character, so reject it up front (400, not 500). */
+const NO_NUL = (value: string) => !value.includes("\u0000");
+const NUL_MESSAGE = "Remove the unsupported character from this field.";
+
 /**
  * Form input for a new booking. `today` (and on the server `nowTime`) are passed in so validation
  * is the same in the browser and on the server, and testable.
@@ -106,12 +110,14 @@ export function bookingInputSchema(today: string, nowTime?: string) {
       .string()
       .trim()
       .min(2, "Enter the customer’s full name.")
-      .max(80, "Keep the name under 80 characters."),
+      .max(80, "Keep the name under 80 characters.")
+      .refine(NO_NUL, NUL_MESSAGE),
     customerEmail: z
       .string()
       .trim()
       .toLowerCase()
       .max(254, "Keep the email under 254 characters.")
+      .refine(NO_NUL, NUL_MESSAGE)
       .pipe(z.email("Enter a valid email address, like name@example.com.")),
     serviceId: z.string().min(1, "Choose a service."),
     date: z
@@ -121,7 +127,7 @@ export function bookingInputSchema(today: string, nowTime?: string) {
       .refine((d) => d <= addDays(today, MAX_DAYS_AHEAD), `Bookings open up to ${MAX_DAYS_AHEAD} days ahead.`)
       .refine((d) => !isValidDate(d) || weekday(d) !== 0, "We’re closed on Sundays. Choose another day."),
     time: z.enum(SLOT_TIMES, "Choose a time."),
-    notes: z.string().trim().max(500, "Keep notes under 500 characters.").default(""),
+    notes: z.string().trim().max(500, "Keep notes under 500 characters.").refine(NO_NUL, NUL_MESSAGE).default(""),
   }).refine(
     (v) => nowTime === undefined || isFutureSlot(v.date, v.time, { date: today, time: nowTime }),
     { path: ["time"], message: "That time has already passed. Choose a later time." },
