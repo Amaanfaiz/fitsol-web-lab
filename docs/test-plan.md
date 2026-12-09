@@ -47,7 +47,7 @@ Never mark a test passed without running it. Record skipped tests and why.
 | BD-10 | Form: slot taken / server / network errors | stubbed fetch | submit | time error and refresh / alert | as expected | Pass | component tests | |
 | BD-11 | Navigation shows the current page | each route | load | `aria-current="page"` on one link | as expected | Pass | `AppHeader.test.tsx` | |
 | BD-12 | Mobile menu opens and closes after navigating | 375px | open, pick Services | menu hidden, Services current | as expected | Pass | browser, 8 Dec | |
-| BD-13 | Responsive 375/768/1440 | browser | resize, all 5 routes | no horizontal overflow | as expected | Pass | scrollWidth check, 8 Dec | |
+| BD-13 | Responsive 375/768/1440 | browser | resize, all 5 routes | no horizontal overflow | as expected | Pass | scrollWidth check, 8 Dec; 15 screenshots, 9 Dec (`docs/screenshots/`) | |
 | BD-15 | Past times today and out-of-window dates neither offered nor bookable | now 12:00 London | list slots, POST 11:00 today | no past times; 400 "already passed" | as expected | Pass | store + route tests; live check, 8 Dec | Codex #1 |
 | BD-16 | Slot conflict announced and focus recovers | 409 from server | submit | alert announced, focus on enabled Time (or Date if none left) | as expected | Pass | 2 component tests | Codex #2 |
 | BD-17 | Changed `?service=` replaces selection | form open | rerender with new service | new service, time cleared, details kept | as expected | Pass | component test | Codex #3 |
