@@ -20,4 +20,4 @@ Never write real customer data, passwords, tokens or keys in any log, private or
 | Date | Day | Programme | Summary |
 |------|-----|-----------|---------|
 | [2026-12-08](2026-12-08.md) | Tue | Week 1, day 2 | Tools set up, task-list lab (PR #1), CI, roadmap, booking dashboard (PR #2) |
-| [2026-12-09](2026-12-09.md) | Wed | Week 1, day 3 | Daily log set up; screenshots; database work started early |
+| [2026-12-09](2026-12-09.md) | Wed | Week 1, day 3 | Daily log; screenshots; Postgres + Prisma (PR #5); Expo mobile app (mobile lab PR #1) |
