@@ -76,5 +76,5 @@ and in CI), re-seeded before every test with `today` pinned to 8 Dec.
 | DB-12 | Service deleted mid-request → unknown_service (404) | temp service | delete between check and insert | unknown_service | as expected | Pass | store test | Codex DB #4 |
 | DB-13 | Booking-ID collision retries instead of 409 | forced same UUID | create twice | both succeed, different IDs | as expected | Pass | store test | Codex DB #5 |
 | DB-14 | Seeding on a Sunday puts no booking on Sunday | today = Sun 13 Dec | seed | no Sunday dates | as expected | Pass | store test | Codex DB #6 |
-| DB-15 | `db:reset` leaves a seeded, usable database | local dev DB | `npm run db:reset` | migrations re-applied, demo data loaded | not run | Skipped | Prisma blocks AI agents from reset; trainee to run | Codex DB #3 |
+| DB-15 | `db:reset` leaves a seeded, usable database | local dev DB | `npm run db:reset` | migrations re-applied, demo data loaded | migration `init` applied; seeded 6 services, 8 customers, 8 bookings | Pass | run by the trainee, 10 Dec (Prisma blocks AI agents from reset) | Codex DB #3 |
 
