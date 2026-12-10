@@ -59,10 +59,10 @@ describe("booking store", () => {
     expect(await availableTimes("svc-laptop", "2026-12-08")).toEqual(["13:00", "14:00", "15:00", "16:00"]);
   });
 
-  it("offers no times on past dates or beyond the 60-day window", async () => {
+  it("offers no times on past dates or beyond the 30-day window", async () => {
     expect(await availableTimes("svc-laptop", "2026-12-07")).toEqual([]);
-    expect(await availableTimes("svc-laptop", "2027-02-06")).not.toEqual([]); // day 60, a Saturday
-    expect(await availableTimes("svc-laptop", "2027-02-08")).toEqual([]);
+    expect(await availableTimes("svc-laptop", "2027-01-07")).not.toEqual([]); // day 60, a Saturday
+    expect(await availableTimes("svc-laptop", "2027-01-08")).toEqual([]);
   });
 
   it("rejects a booking for a time earlier today, accepts a later one", async () => {

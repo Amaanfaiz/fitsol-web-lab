@@ -61,7 +61,7 @@ describe("bookingInputSchema", () => {
     ["serviceId", { serviceId: "" }, "Choose a service."],
     ["date", { date: "2026-12-07" }, "Choose today or a later date."],
     ["date", { date: "2026-12-13" }, "We’re closed on Sundays. Choose another day."],
-    ["date", { date: addDays(today, 61) }, "Bookings open up to 60 days ahead."],
+    ["date", { date: addDays(today, 31) }, "Bookings open up to 30 days ahead."],
     ["time", { time: "14:30" }, "Choose a time."],
     ["notes", { notes: "x".repeat(501) }, "Keep notes under 500 characters."],
   ])("rejects bad %s with a clear message", (field, change, message) => {
@@ -70,10 +70,10 @@ describe("bookingInputSchema", () => {
     if (!r.success) expect(fieldErrors(r.error)[field as keyof typeof valid]).toBe(message);
   });
 
-  it("accepts today and exactly 60 days ahead", () => {
+  it("accepts today and exactly 30 days ahead", () => {
     expect(schema.safeParse({ ...valid, date: today }).success).toBe(true);
-    const sixty = addDays(today, 60);
-    expect(schema.safeParse({ ...valid, date: isOpenDay(sixty) ? sixty : addDays(today, 59) }).success).toBe(true);
+    const sixty = addDays(today, 30);
+    expect(schema.safeParse({ ...valid, date: isOpenDay(sixty) ? sixty : addDays(today, 29) }).success).toBe(true);
   });
 });
 
