@@ -58,7 +58,7 @@ export function isOpenDay(date: string): boolean {
   return isValidDate(date) && weekday(date) !== 0;
 }
 
-export const MAX_DAYS_AHEAD = 60;
+export const MAX_DAYS_AHEAD = 30;
 
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split("-").map(Number);
