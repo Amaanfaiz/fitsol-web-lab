@@ -35,7 +35,7 @@ against the pre-fix code and pass after the fix.
 
 ## Recheck (Codex, 8 Dec 2026)
 
-Codex rechecked the fix commit `4274c19` (read-only, diff plus full component supplied). It marked
+Codex rechecked the fix commit `e8fcde7` (read-only, diff plus full component supplied). It marked
 5 findings resolved and 2 partly resolved (#1 and #4), and raised 3 new cross-tab issues.
 
 | Item | Decision | Fix / test |
@@ -46,7 +46,7 @@ Codex rechecked the fix commit `4274c19` (read-only, diff plus full component su
 | #4 partial: sync can remove the focused row | Fixed | Focus moves to the nearest row after a sync. Test: "moves focus when another tab removes the focused row" |
 | #1 partial: two tabs writing at the same instant | **Accepted limitation** | localStorage has no locking or transactions. A full fix needs IndexedDB transactions or the Web Locks API, which is out of scope for a single-user training lab. It must be addressed when this pattern is reused with a real backend (the database will own concurrency there). |
 
-All 4 new tests failed on `4274c19` and pass after the fix. Suite: 41 tests.
+All 4 new tests failed on `e8fcde7` and pass after the fix. Suite: 41 tests.
 
 ## Raw Codex recheck output
 
